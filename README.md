@@ -4,7 +4,7 @@ A Minecraft Forge 1.20.1 mod that adds Creepia, a creeper girl, and two stronger
 
 ## Install
 
-Requires Forge 47 or later. Put `Creepia-1.20.1-1.0.1.jar` in the `mods` folder of both client and server.
+Requires Forge 47 or later. Download [`Creepia-1.20.1-1.0.1.jar`](releases/Creepia-1.20.1-1.0.1.jar) and put it in the `mods` folder of both client and server.
 
 ## Summon
 
