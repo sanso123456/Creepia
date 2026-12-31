@@ -1,0 +1,31 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All Rights Reserved"
+
+[[mods]]
+modId="${mod_id}"
+version="${mod_version}"
+displayName="${mod_name}"
+authors="${mod_authors}"
+logoFile="creepia_logo.png"
+logoBlur=false
+description='''
+A creeper who took the shape of a girl. Two forms, one sword, and a lot of explosions.
+And what becomes of her when lightning strikes: two swords, and hardly anything ever hits her.
+二つの形態を持つクリーパーの少女「クリーピア」。手を出さなければ、何もしてこない。
+雷に打たれて帯電した「Creepia (Electrification)」には、攻撃がほとんど当たらない。
+'''
+
+[[dependencies.${mod_id}]]
+    modId="forge"
+    mandatory=true
+    versionRange="[47,)"
+    ordering="NONE"
+    side="BOTH"
+
+[[dependencies.${mod_id}]]
+    modId="minecraft"
+    mandatory=true
+    versionRange="[1.20.1]"
+    ordering="NONE"
+    side="BOTH"

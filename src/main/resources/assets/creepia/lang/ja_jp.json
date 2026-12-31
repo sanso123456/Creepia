@@ -1,0 +1,18 @@
+{
+  "entity.creepia.creepia": "クリーピア",
+  "entity.creepia.creepia_electrification": "Creepia (Electrification)",
+  "entity.creepia.thrown_sword": "クリーピアの剣",
+  "entity.creepia.meteor": "クリーピアの隕石",
+  "item.creepia.creepia_spawn_egg": "クリーピアのスポーンエッグ",
+  "item.creepia.creepia_electrification_spawn_egg": "Creepia (Electrification)のスポーンエッグ",
+  "effect.creepia.bind": "金縛り",
+  "death.attack.creepia.explosion": "%1$sは%2$sに爆破された",
+  "death.attack.creepia.explosion.item": "%1$sは%2$sの%3$sで爆破された",
+  "subtitles.creepia.breath": "クリーピアが息を吸う",
+  "subtitles.creepia.snap": "指を鳴らす音",
+  "subtitles.creepia.charge": "大地が唸る",
+  "subtitles.creepia.big_blast": "大爆発",
+  "subtitles.creepia.zap": "電気が弾ける",
+  "subtitles.creepia.gather": "電気が集まる",
+  "subtitles.creepia.beam": "雷のビームが轟く"
+}

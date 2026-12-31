@@ -1,0 +1,18 @@
+{
+  "entity.creepia.creepia": "Creepia",
+  "entity.creepia.creepia_electrification": "Creepia (Electrification)",
+  "entity.creepia.thrown_sword": "Creepia's Sword",
+  "entity.creepia.meteor": "Creepia's Meteor",
+  "item.creepia.creepia_spawn_egg": "Creepia Spawn Egg",
+  "item.creepia.creepia_electrification_spawn_egg": "Creepia (Electrification) Spawn Egg",
+  "effect.creepia.bind": "Spellbound",
+  "death.attack.creepia.explosion": "%1$s was blown up by %2$s",
+  "death.attack.creepia.explosion.item": "%1$s was blown up by %2$s using %3$s",
+  "subtitles.creepia.breath": "Creepia breathes in",
+  "subtitles.creepia.snap": "Fingers snap",
+  "subtitles.creepia.charge": "Ground growls",
+  "subtitles.creepia.big_blast": "Huge explosion",
+  "subtitles.creepia.zap": "Electricity crackles",
+  "subtitles.creepia.gather": "Electricity gathers",
+  "subtitles.creepia.beam": "Beam of lightning roars"
+}
