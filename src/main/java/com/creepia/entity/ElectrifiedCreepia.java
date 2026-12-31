@@ -2,6 +2,7 @@ package com.creepia.entity;
 
 import com.creepia.CreepiaRegistry;
 import com.creepia.fx.FxOptions;
+import com.creepia.fx.Tint;
 import net.minecraft.core.particles.ParticleType;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -40,7 +41,6 @@ public final class ElectrifiedCreepia extends AbstractCreepia {
 
     private final ElectrifiedCombat combat = new ElectrifiedCombat(this);
     private boolean landing;
-    private float known;
     private Vec3 aim = Vec3.ZERO, aimBefore = Vec3.ZERO;
     private final Deque<Ghost> ghosts = new ArrayDeque<>();
 
@@ -142,22 +142,11 @@ public final class ElectrifiedCreepia extends AbstractCreepia {
             }
         }
         super.setHealth(health);
-        known = getHealth();
-    }
-
-    @Override
-    public void tick() {
-        float now = getHealth();
-        if (!level().isClientSide && now < known) {
-            super.setHealth(known);
-            setHealth(now);
-        }
-        super.tick();
     }
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        AABB box = getBoundingBox();
+        AABB box = shape();
         return action() == CreepiaAction.OVERLOAD ? box.inflate(BEAM_LENGTH) : ghosts.isEmpty() ? box.inflate(5) : box.inflate(16);
     }
 
@@ -227,6 +216,6 @@ public final class ElectrifiedCreepia extends AbstractCreepia {
     }
 
     private void show(Supplier<ParticleType<FxOptions>> type, Vec3 at, Vec3 motion, float size, float yaw, int life) {
-        level().addParticle(new FxOptions(type.get(), size, yaw, 0, life, true), at.x, at.y, at.z, motion.x, motion.y, motion.z);
+        level().addParticle(new FxOptions(type.get(), size, yaw, 0, life, Tint.VOLT), at.x, at.y, at.z, motion.x, motion.y, motion.z);
     }
 }

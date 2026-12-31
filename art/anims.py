@@ -467,6 +467,95 @@ a.face = [(0, "fierce"), (24, "closed"), (52, "fierce")]
 a.sword = [(0, "dual"), (9, "ground"), (204, "dual")]
 
 
+FLOAT = {"legR": (-10, 0, 3), "legL": (12, 0, -3), "shinR": (18, 0, 0), "shinL": (34, 0, 0), "footR": (26, 0, -2), "footL": (32, 0, 2)}
+HOVER = merge(REST, FLOAT, POCKET, {"head": (4, 0, 0)})
+
+a = anim("idle_singularity", 120, True)
+a.key(0, HOVER)
+a.key(60, merge(HOVER, {"torso": (3, 0, 1), "head": (0, 0, -2), "legR": (-6, 0, 4), "legL": (17, 0, -4), "shinR": (24, 0, 0), "shinL": (42, 0, 0), "armR": (1.5, 0, 21.5), "armL": (1.5, 0, -21.5)}))
+a.key(120, HOVER)
+a.face = [(0, "neutral"), (84, "closed"), (87, "neutral")]
+
+a = anim("sleep_singularity", 120, True)
+stand = merge(REST, LEGS, POCKET, {"torso": (3, 0, 0), "head": (13, 0, 0)})
+a.key(0, stand).key(60, merge(stand, {"torso": (5, 0, 0), "head": (15, 0, 0), "armR": (1.5, 0, 21.5), "armL": (1.5, 0, -21.5)})).key(120, stand)
+a.face = [(0, "closed")]
+
+a = anim("devour", 36)
+a.key(0, {"head": (0, 0, 0), "torso": (0, 0, 0)})
+a.key(4, {"head": (38, 0, 0), "torso": (10, 0, 0)}, "out")
+a.key(9, {"head": (40, 0, 0), "torso": (11, 0, 0)})
+a.key(12, {"head": (-7, 0, 0), "torso": (-5, 0, 0)}, "back")
+a.key(28, {"head": (-4, 0, 0), "torso": (-3, 0, 0)})
+a.key(36, {"head": (0, 0, 0), "torso": (0, 0, 0)})
+a.face = [(0, "closed"), (10, "fierce")]
+
+a = anim("palm", 48)
+a.key(0, HOVER)
+a.key(7, merge(HOVER, {"armR": (24, 0, 30), "foreArmR": (-66, -14, 0), "handR": (0, 0, 0), "fingersR": (-26, 0, 0)}))
+a.key(18, merge(HOVER, OPEN_HAND_R, {"torso": (-7, -8, 0), "head": (-2, 6, 0), "armR": (-150, 0, 10), "foreArmR": (-22, 0, 0), "handR": (-14, 0, 0)}), "out")
+a.key(22, merge(HOVER, OPEN_HAND_R, {"torso": (-8, -8, 0), "head": (-2, 6, 0), "armR": (-154, 0, 10), "foreArmR": (-20, 0, 0), "handR": (-18, 0, 0)}))
+a.key(29, merge(HOVER, OPEN_HAND_R, {"torso": (15, 8, 0), "head": (2, -6, 0), "armR": (-56, 0, 6), "foreArmR": (-8, 0, 0), "handR": (-38, 0, 0), "legL": (22, 0, -4)}))
+a.key(39, merge(HOVER, OPEN_HAND_R, {"torso": (13, 8, 0), "head": (0, -6, 0), "armR": (-54, 0, 6), "foreArmR": (-8, 0, 0), "handR": (-38, 0, 0), "legL": (20, 0, -4)}))
+a.key(48, HOVER)
+a.face = [(0, "neutral"), (18, "smile"), (29, "fierce"), (42, "neutral")]
+
+a = anim("nova", 52)
+a.key(0, HOVER)
+a.key(17, merge(HOVER, {"torso": (13, 0, 0), "head": (16, 0, 0), "legR": (-30, 0, 4), "legL": (-18, 0, -4), "shinR": (46, 0, 0), "shinL": (50, 0, 0)}))
+a.key(22, merge(HOVER, {"torso": (-13, 0, 0), "head": (-6, 0, 0), "legR": (14, 0, 7), "legL": (22, 0, -7), "shinR": (12, 0, 0), "shinL": (20, 0, 0)}), "back")
+a.key(36, merge(HOVER, {"torso": (-9, 0, 0), "head": (-4, 0, 0), "legR": (8, 0, 6), "legL": (20, 0, -6)}))
+a.key(52, HOVER)
+a.face = [(0, "neutral"), (6, "closed"), (19, "fierce"), (44, "neutral")]
+
+a = anim("rift", 226)
+a.key(0, HOVER)
+a.key(4, merge(HOVER, {"head": (14, 0, 0)}), "out")
+a.key(7, merge(HOVER, {"torso": (-5, 0, 0), "head": (-7, 0, 0)}), "back")
+for t in range(37, 188, 30):
+    k = (t // 30) % 2
+    a.key(t, merge(HOVER, {"torso": (-4 + 3 * k, 0, k), "head": (-3 + 2 * k, 0, 7 - 5 * k), "legL": (12 + 5 * k, 0, -3), "shinL": (34 + 7 * k, 0, 0)}))
+a.key(192, merge(HOVER, {"torso": (-7, 0, 0), "head": (-5, 0, 0)}), "out")
+a.key(210, merge(HOVER, {"torso": (-3, 0, 0), "head": (0, 0, 0)}))
+a.key(226, HOVER)
+a.face = [(0, "closed"), (6, "fierce"), (212, "neutral")]
+
+a = anim("kick", 54)
+a.key(0, merge(HOVER, {"torso": (-6, -20, 0), "legR": (24, 0, 5), "shinR": (70, 0, 0)}))
+a.key(5, merge(HOVER, {"torso": (8, -34, 0), "head": (0, 28, 0), "legR": (34, 0, 8), "shinR": (96, 0, 0), "legL": (-8, 0, -4), "shinL": (16, 0, 0)}))
+a.key(8, merge(HOVER, {"torso": (-26, 26, 0), "head": (14, -20, 0), "legR": (-98, 0, 6), "shinR": (2, 0, 0), "footR": (34, 0, 0), "legL": (14, 0, -6), "shinL": (12, 0, 0)}), "out")
+a.key(15, merge(HOVER, {"torso": (-22, 22, 0), "head": (12, -18, 0), "legR": (-88, 0, 6), "shinR": (8, 0, 0), "footR": (30, 0, 0), "legL": (12, 0, -6), "shinL": (16, 0, 0)}))
+a.key(26, HOVER)
+a.key(54, HOVER)
+a.face = [(0, "fierce"), (20, "smile"), (44, "neutral")]
+
+a = anim("collapse", 320)
+high = merge(POCKET_L, OPEN_HAND_R, {"armR": (-172, 0, 8), "foreArmR": (-6, 0, 0), "handR": (-62, 0, 0)})
+a.key(0, HOVER)
+a.key(9, merge(HOVER, LEGS, {"armR": (24, 0, 30), "foreArmR": (-66, -14, 0), "handR": (0, 0, 0), "fingersR": (-26, 0, 0)}))
+a.key(20, merge(REST, LEGS, high, {"torso": (-8, -6, 0), "head": (-24, 4, 0)}), "back")
+for t, k in ((38, 1), (56, 0)):
+    a.key(t, merge(REST, LEGS, high, {"armR": (-172 + 4 * k, 0, 8 + 3 * k), "torso": (-8 + 2 * k, -6, 0), "head": (-24 + 3 * k, 4, 3 * k)}))
+a.key(68, merge(REST, LEGS, POCKET_L, {"head": (6, 0, 0), "armR": (24, 0, 30), "foreArmR": (-66, -14, 0), "handR": (0, 0, 0), "fingersR": (-26, 0, 0)}))
+a.key(78, merge(REST, LEGS, POCKET, {"head": (4, 0, 0)}))
+for n, t in enumerate(range(88, 158, 10)):
+    s = 1 if n % 2 else -1
+    a.key(t, merge(POCKET, {"all": (0, 0, 0), "all.pos": (0, .7, 0), "torso": (4, 3 * s, 0), "head": (3, -3 * s, 0), "legR": (-24 * s, 0, 2), "legL": (24 * s, 0, -2), "shinR": (8 + 10 * max(0, -s), 0, 0), "shinL": (8 + 10 * max(0, s), 0, 0), "footR": (6 * s, 0, 0), "footL": (-6 * s, 0, 0)}))
+    a.key(t + 5, merge({"all.pos": (0, -.2, 0), "shinR": (34 if s < 0 else 4, 0, 0), "shinL": (34 if s > 0 else 4, 0, 0)}))
+a.key(166, HOVER)
+a.key(320, HOVER)
+a.face = [(0, "neutral"), (18, "fierce"), (66, "neutral"), (112, "closed"), (116, "neutral")]
+
+a = anim("death_singularity", 170)
+a.key(0, HOVER)
+a.key(6, merge(HOVER, {"torso": (22, 0, 0), "head": (24, 0, 0)}), "out")
+a.key(18, merge(HOVER, LOOSE, arms(-18, 40, -30), {"torso": (-18, 0, 0), "head": (-22, 0, 6), "all": (0, 0, 0), "all.pos": (0, 0, 0), "all.scale": 1}))
+a.key(34, merge(LOOSE, arms(-70, 34, -20), {"torso": (24, 0, 0), "head": (-12, 0, 0), "all": (-24, 0, 20), "all.pos": (0, -5, 9), "all.scale": .86, "legR": (-60, 0, 8), "legL": (-44, 0, -8), "shinR": (40, 0, 0), "shinL": (54, 0, 0)}))
+a.key(56, merge(LOOSE, arms(-120, 20, -10), {"torso": (40, 0, 0), "head": (10, 0, 0), "all": (-70, 0, 420), "all.pos": (0, -11, 22.6), "all.scale": .02, "legR": (-96, 0, 4), "legL": (-90, 0, -4), "shinR": (100, 0, 0), "shinL": (104, 0, 0)}), "in")
+a.key(170, {"all.scale": .02})
+a.face = [(0, "hurt"), (16, "neutral"), (30, "closed")]
+
+
 def secondary(pose):
     def rx(b):
         return pose.get(b, {}).get("rot", (0, 0, 0))[0]

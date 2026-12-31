@@ -1,14 +1,118 @@
 {
+  "blast": {
+    "subtitle": "subtitles.creepia.blast",
+    "sounds": [
+      "creepia:blast1",
+      "creepia:blast2",
+      "creepia:blast3",
+      "creepia:blast4"
+    ]
+  },
+  "big_blast": {
+    "subtitle": "subtitles.creepia.big_blast",
+    "sounds": [
+      "creepia:big_blast1",
+      "creepia:big_blast2"
+    ]
+  },
+  "cataclysm": {
+    "subtitle": "subtitles.creepia.cataclysm",
+    "sounds": [
+      "creepia:cataclysm"
+    ]
+  },
+  "omen": {
+    "subtitle": "subtitles.creepia.omen",
+    "sounds": [
+      "creepia:omen"
+    ]
+  },
+  "implode": {
+    "subtitle": "subtitles.creepia.implode",
+    "sounds": [
+      "creepia:implode"
+    ]
+  },
+  "whitehole": {
+    "subtitle": "subtitles.creepia.whitehole",
+    "sounds": [
+      "creepia:whitehole"
+    ]
+  },
+  "swallow": {
+    "subtitle": "subtitles.creepia.swallow",
+    "sounds": [
+      "creepia:swallow1",
+      "creepia:swallow2"
+    ]
+  },
+  "pulse": {
+    "subtitle": "subtitles.creepia.pulse",
+    "sounds": [
+      "creepia:pulse"
+    ]
+  },
+  "glint": {
+    "subtitle": "subtitles.creepia.glint",
+    "sounds": [
+      "creepia:glint1",
+      "creepia:glint2"
+    ]
+  },
+  "rift": {
+    "subtitle": "subtitles.creepia.rift",
+    "sounds": [
+      "creepia:rift1",
+      "creepia:rift2"
+    ]
+  },
+  "blade": {
+    "subtitle": "subtitles.creepia.blade",
+    "sounds": [
+      "creepia:blade1",
+      "creepia:blade2"
+    ]
+  },
+  "kick": {
+    "subtitle": "subtitles.creepia.kick",
+    "sounds": [
+      "creepia:kick1",
+      "creepia:kick2"
+    ]
+  },
+  "palm": {
+    "subtitle": "subtitles.creepia.palm",
+    "sounds": [
+      "creepia:palm"
+    ]
+  },
+  "lock": {
+    "subtitle": "subtitles.creepia.lock",
+    "sounds": [
+      "creepia:lock1",
+      "creepia:lock2"
+    ]
+  },
+  "warp": {
+    "subtitle": "subtitles.creepia.warp",
+    "sounds": [
+      "creepia:warp1",
+      "creepia:warp2",
+      "creepia:warp3"
+    ]
+  },
   "breath": {
     "subtitle": "subtitles.creepia.breath",
     "sounds": [
-      "creepia:breath"
+      "creepia:breath1",
+      "creepia:breath2"
     ]
   },
   "snap": {
     "subtitle": "subtitles.creepia.snap",
     "sounds": [
-      "creepia:snap"
+      "creepia:snap1",
+      "creepia:snap2"
     ]
   },
   "charge": {
@@ -17,16 +121,12 @@
       "creepia:charge"
     ]
   },
-  "big_blast": {
-    "subtitle": "subtitles.creepia.big_blast",
-    "sounds": [
-      "creepia:big_blast"
-    ]
-  },
   "zap": {
     "subtitle": "subtitles.creepia.zap",
     "sounds": [
-      "creepia:zap"
+      "creepia:zap1",
+      "creepia:zap2",
+      "creepia:zap3"
     ]
   },
   "gather": {
@@ -39,6 +139,49 @@
     "subtitle": "subtitles.creepia.beam",
     "sounds": [
       "creepia:beam"
+    ]
+  },
+  "slash": {
+    "subtitle": "subtitles.creepia.slash",
+    "sounds": [
+      "creepia:slash1",
+      "creepia:slash2",
+      "creepia:slash3",
+      "creepia:slash4"
+    ]
+  },
+  "slam": {
+    "subtitle": "subtitles.creepia.slam",
+    "sounds": [
+      "creepia:slam1",
+      "creepia:slam2"
+    ]
+  },
+  "clang": {
+    "subtitle": "subtitles.creepia.clang",
+    "sounds": [
+      "creepia:clang1",
+      "creepia:clang2"
+    ]
+  },
+  "throw": {
+    "subtitle": "subtitles.creepia.throw",
+    "sounds": [
+      "creepia:throw1",
+      "creepia:throw2"
+    ]
+  },
+  "thunder": {
+    "subtitle": "subtitles.creepia.thunder",
+    "sounds": [
+      "creepia:thunder1",
+      "creepia:thunder2"
+    ]
+  },
+  "awaken": {
+    "subtitle": "subtitles.creepia.awaken",
+    "sounds": [
+      "creepia:awaken"
     ]
   }
 }

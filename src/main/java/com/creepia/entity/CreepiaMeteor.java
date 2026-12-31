@@ -3,6 +3,7 @@ package com.creepia.entity;
 import com.creepia.CreepiaRegistry;
 import com.creepia.fx.Fx;
 import com.creepia.fx.FxOptions;
+import com.creepia.fx.Tint;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
@@ -54,7 +55,7 @@ public final class CreepiaMeteor extends Entity {
 
     private void explode(ServerLevel level, Vec3 at) {
         discard();
-        Fx.blast(level, at.add(0, 0.4, 0), (float) RADIUS * 0.8F, false);
+        Fx.blast(level, at.add(0, 0.4, 0), (float) RADIUS * 0.8F, Tint.FIRE);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().move(at.subtract(position())).inflate(RADIUS), e -> e != owner && e.isAlive() && !e.isSpectator())) {
             if (e.getBoundingBox().distanceToSqr(at) < RADIUS * RADIUS) {
                 CreepiaMoves.explodeAt(this, owner, e, CreepiaCombat.METEOR_DAMAGE);

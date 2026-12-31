@@ -17,6 +17,7 @@ import net.minecraftforge.fml.common.Mod;
 @Mod.EventBusSubscriber(modid = Creepia.MODID, value = Dist.CLIENT)
 final class BindInput {
     private static float shown;
+    private static int color;
 
     private BindInput() {
     }
@@ -40,12 +41,16 @@ final class BindInput {
 
     static void overlay(ForgeGui gui, GuiGraphics graphics, float partial, int width, int height) {
         float delta = Minecraft.getInstance().getDeltaFrameTime() * 0.15F;
-        shown = Mth.clamp(shown + (BindEffect.isBound(Minecraft.getInstance().player) ? delta : -delta), 0, 1);
+        boolean bound = BindEffect.isBound(Minecraft.getInstance().player);
+        if (bound) {
+            color = VoidClient.isHeld(Minecraft.getInstance().player) ? 0x2A0A5C : 0x0B3A14;
+        }
+        shown = Mth.clamp(shown + (bound ? delta : -delta), 0, 1);
         if (shown <= 0) {
             return;
         }
         float time = gui.getGuiTicks() + partial, pulse = 0.8F + 0.2F * Mth.sin(time * 0.4F);
-        int edge = (int) (shown * 200 * pulse) << 24 | 0x0B3A14, none = 0x0B3A14, depth = (int) (height * 0.34F * shown);
+        int edge = (int) (shown * 200 * pulse) << 24 | color, none = color, depth = (int) (height * 0.34F * shown);
         graphics.pose().pushPose();
         graphics.pose().translate(0, 0, -100);
         graphics.fillGradient(0, 0, width, depth, edge, none);

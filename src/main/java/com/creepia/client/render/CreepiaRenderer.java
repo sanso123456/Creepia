@@ -5,6 +5,7 @@ import com.creepia.client.model.CreepiaGeometry;
 import com.creepia.client.model.CreepiaModel;
 import com.creepia.entity.AbstractCreepia;
 import com.creepia.entity.CreepiaAction;
+import com.creepia.entity.SingularityCreepia;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.math.Axis;
 import net.minecraft.client.model.geom.ModelLayerLocation;
@@ -68,7 +69,7 @@ public class CreepiaRenderer extends MobRenderer<AbstractCreepia, CreepiaModel> 
             case COUNTER_BLAST -> flicker(t, 0, 5, 1);
             case BACKSTAB -> flicker(t, 11, 18, 0.7F);
             case AIR_CHASE -> flicker(t, 4, 10, 0.7F);
-            case DEATH -> flicker(t, 36, 72, 0.5F + (t - 36) / 45);
+            case DEATH -> entity instanceof SingularityCreepia ? 0 : flicker(t, 36, 72, 0.5F + (t - 36) / 45);
             default -> 0;
         };
     }

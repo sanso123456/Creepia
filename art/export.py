@@ -7,7 +7,7 @@ import icons
 from core import FACES as _F
 from creepia_model import TEX_H, TEX_W, sword_root
 from poses import POCKET
-from preview import DEEP, P1, P2, baked, electrified, expr
+from preview import DEEP, P1, P2, baked, electrified, expr, singularity
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main")
 ASSETS = os.path.join(ROOT, "resources", "assets", "creepia")
@@ -140,6 +140,9 @@ if __name__ == "__main__":
     save(glow, "textures", "entity", "creepia_glow.png")
     save(volt[1], "textures", "entity", "creepia_electrification.png")
     save(volt[2], "textures", "entity", "creepia_electrification_glow.png")
+    void = singularity(bake)
+    save(void[1], "textures", "entity", "creepia_singularity.png")
+    save(void[2], "textures", "entity", "creepia_singularity_glow.png")
     save(effects.aura(), "textures", "entity", "creepia_aura.png")
     save(effects.charge(), "textures", "entity", "charge.png")
     save(effects.ray(), "textures", "entity", "ray.png")
@@ -154,12 +157,17 @@ if __name__ == "__main__":
             ids.append("creepia:" + name)
         text(json.dumps({"textures": ids}, indent=2) + "\n", "particles", n + ".json")
     save(effects.bind_icon(), "textures", "mob_effect", "bind.png")
-    save(icons.egg(bake, P1, expr), "textures", "item", "creepia_spawn_egg.png")
-    save(icons.electrified_egg(volt, DEEP, expr), "textures", "item", "creepia_electrification_spawn_egg.png")
-    text('{"animation": {"frametime": 2}}\n', "textures", "item", "creepia_electrification_spawn_egg.png.mcmeta")
     save(icons.bars(), "textures", "gui", "boss_bar.png")
+    save(icons.holes(), "textures", "gui", "boss_holes.png")
     icons.logo(bake, P1, P2, expr, POCKET).save(os.path.join(ROOT, "resources", "creepia_logo.png"), optimize=True)
     save(icons.boss_sheet(bake, volt, P1, P2, DEEP, expr), "textures", "gui", "boss_icons.png")
-    for name in ("creepia", "creepia_electrification"):
-        text(json.dumps({"parent": "minecraft:item/generated", "textures": {"layer0": "creepia:item/%s_spawn_egg" % name},
-                         "display": {"firstperson_righthand": {"rotation": [0, -90, 25], "translation": [1.13, 5.6, 1.13], "scale": [0.42, 0.42, 0.42]}}}, indent=2) + "\n", "models", "item", name + "_spawn_egg.json")
+    head = {"parent": "builtin/entity", "gui_light": "front", "textures": {"particle": "minecraft:item/spawn_egg"}, "display": {
+        "gui": {"rotation": [18, 208, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
+        "ground": {"rotation": [0, 0, 0], "translation": [0, 3, 0], "scale": [0.6, 0.6, 0.6]},
+        "fixed": {"rotation": [0, 180, 0], "translation": [0, 0, 0], "scale": [1, 1, 1]},
+        "head": {"rotation": [0, 180, 0], "translation": [0, 13, 0], "scale": [1, 1, 1]},
+        "thirdperson_righthand": {"rotation": [45, 205, 0], "translation": [0, 3, 0], "scale": [0.55, 0.55, 0.55]},
+        "firstperson_righthand": {"rotation": [0, 150, 0], "translation": [0, 4, 0], "scale": [0.42, 0.42, 0.42]},
+        "firstperson_lefthand": {"rotation": [0, 210, 0], "translation": [0, 4, 0], "scale": [0.42, 0.42, 0.42]}}}
+    for name in ("creepia", "creepia_electrification", "creepia_singularity"):
+        text(json.dumps(head, indent=2) + "\n", "models", "item", name + "_spawn_egg.json")

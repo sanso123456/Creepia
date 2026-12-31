@@ -2,12 +2,12 @@ package com.creepia.entity;
 
 import com.creepia.CreepiaRegistry;
 import com.creepia.fx.Fx;
+import com.creepia.fx.Tint;
 import com.creepia.fx.FxOptions;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.Packet;
 import net.minecraft.network.protocol.game.ClientGamePacketListener;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.sounds.SoundEvents;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
@@ -55,7 +55,7 @@ public final class ThrownCreepiaSword extends Entity {
             return;
         }
         if (tickCount % 4 == 1) {
-            Fx.sound(server, position(), SoundEvents.PLAYER_ATTACK_SWEEP, 0.9F, 1.5F);
+            Fx.sound(server, position(), CreepiaRegistry.CUT.get(), 0.9F, 1.5F);
         }
         Vec3 middle = position().add(0, getBbHeight() / 2, 0);
         if (tickCount < turnBack) {
@@ -85,7 +85,7 @@ public final class ThrownCreepiaSword extends Entity {
     }
 
     private void explode(ServerLevel level, Vec3 at) {
-        Fx.blast(level, at, (float) RADIUS, false);
+        Fx.blast(level, at, (float) RADIUS, Tint.FIRE);
         for (LivingEntity e : level.getEntitiesOfClass(LivingEntity.class, getBoundingBox().move(at.subtract(position())).inflate(RADIUS), e -> e != owner && e.isAlive() && !e.isSpectator())) {
             if (e.getBoundingBox().distanceToSqr(at) < RADIUS * RADIUS && hit.add(e) && CreepiaMoves.explodeAt(this, owner, e, CreepiaCombat.THROW_DAMAGE)) {
                 CreepiaMoves.push(e, position(), 0.6, 0.4);

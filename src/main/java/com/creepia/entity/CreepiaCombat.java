@@ -4,18 +4,21 @@ import com.creepia.CreepiaRegistry;
 import com.creepia.effect.BindEffect;
 import com.creepia.entity.CreepiaEntity.Form;
 import com.creepia.fx.Fx;
+import com.creepia.fx.Tint;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.Mth;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.phys.BlockHitResult;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import javax.annotation.Nullable;
+import java.util.Comparator;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -35,7 +38,7 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
     private boolean riposte;
 
     CreepiaCombat(CreepiaEntity self) {
-        super(self, false);
+        super(self, Tint.FIRE);
     }
 
     @Override
@@ -171,7 +174,7 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
                         prey = attacker;
                         self.setLastHurtByMob(attacker);
                     }
-                    Fx.sound(level(), self.position(), SoundEvents.SHIELD_BLOCK, 1.5F, 0.8F);
+                    Fx.sound(level(), self.position(), CreepiaRegistry.CLANG.get(), 1.5F, 0.8F);
                 }
                 return true;
             }
@@ -194,8 +197,7 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
             Vec3 fly = out.scale(0.1).add(random.nextGaussian() * 0.12, 0.08 + random.nextDouble() * 0.16, random.nextGaussian() * 0.12);
             show(CreepiaRegistry.SPARK, at, fly, 0.06F, 0, 0, 10 + random.nextInt(6));
         }
-        Fx.sound(level(), at, SoundEvents.SHIELD_BLOCK, 1.2F, 1.5F);
-        Fx.sound(level(), at, SoundEvents.ANVIL_PLACE, 0.45F, 1.9F);
+        Fx.sound(level(), at, CreepiaRegistry.CLANG.get(), 1.5F, 1);
         if (source.getEntity() instanceof LivingEntity attacker) {
             self.setLastHurtByMob(attacker);
         }
@@ -218,12 +220,31 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
         breakBlocks(at, 1.3);
     }
 
+    boolean isBetween() {
+        return self.action() == DOWNED || self.action() == AWAKEN;
+    }
+
     void lastStand() {
         if (self.action() != ULTIMATE && self.action() != SWORD_CALL) {
             begin(self.isArmed() ? ULTIMATE : SWORD_CALL);
         }
         if (self.action() == SWORD_CALL) {
             forced = ULTIMATE;
+        }
+    }
+
+    void roused() {
+        if (self.action() != DOWNED || time < DOWNED.length) {
+            return;
+        }
+        Entity attacker = self.getLastHurtByMob() != null ? self.getLastHurtByMob() : prey;
+        if (attacker == null || attacker.isRemoved() || attacker.level() != level()) {
+            attacker = level().getEntitiesOfClass(Mob.class, self.getBoundingBox().inflate(32), m -> m.getTarget() == self).stream().min(Comparator.comparingDouble(self::distanceToSqr)).orElse(null);
+        }
+        if (attacker != null) {
+            dodge(attacker);
+        } else {
+            begin(AWAKEN);
         }
     }
 
@@ -314,7 +335,7 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
     private void counter() {
         facePrey(6);
         if (time == 4) {
-            Fx.sound(level(), self.position(), SoundEvents.BEACON_ACTIVATE, 1.4F, 1.6F);
+            Fx.sound(level(), self.position(), CreepiaRegistry.PALM.get(), 1.4F, 1.2F);
         } else if (riposte) {
             Vec3 at = prey == null ? self.position() : prey.position();
             begin(COUNTER_BLAST);
@@ -326,7 +347,7 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
             }
             face(at);
         } else if (time % 10 == 0) {
-            Fx.sound(level(), self.position(), SoundEvents.BEACON_AMBIENT, 1.2F, 1.8F);
+            Fx.sound(level(), self.position(), CreepiaRegistry.PULSE.get(), 1.2F, 1.4F);
         }
     }
 
@@ -347,7 +368,7 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
             facePrey(15);
         } else if (time == 12) {
             origin = self.position();
-            Fx.sound(level(), origin, SoundEvents.TRIDENT_THUNDER, 2, 1.5F);
+            Fx.sound(level(), origin, CreepiaRegistry.THUNDER.get(), 2, 1.1F);
             show(CreepiaRegistry.STREAK, origin.add(0, 2.4, 0), new Vec3(0, 1.6, 0), 3, 0, 0, 16);
         } else if (time == 14) {
             rain = 1;
@@ -381,7 +402,7 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
         } else if (time == 54) {
             show(CreepiaRegistry.RING, feet.add(0, 0.2, 0), 9);
             show(CreepiaRegistry.GLOW, feet.add(0, 1, 0), 5);
-            Fx.sound(level(), feet, CreepiaRegistry.BIG_BLAST.get(), 2, 1.6F);
+            Fx.sound(level(), feet, CreepiaRegistry.AWAKEN.get(), 2.5F, 1);
             for (LivingEntity e : around(feet, 9, 5)) {
                 push(e, feet, 1.4, 0.5);
             }
@@ -443,10 +464,10 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
             for (int i = 0; i < 3; i++) {
                 show(CreepiaRegistry.HEART, eye.add(0, i * 0.12, 0), way.scale(1 / (6.0 + i * 2)), 0.22F - i * 0.03F, 0, 0, 7 + i * 2);
             }
-            Fx.sound(level(), eye, SoundEvents.AMETHYST_BLOCK_CHIME, 2, 1.6F);
+            Fx.sound(level(), eye, CreepiaRegistry.GLINT.get(), 2, 1.15F);
         } else if (time == 10 && prey != null && prey.isAlive() && self.distanceTo(prey) < 5 && self.getSensing().hasLineOfSight(prey)) {
             prey.addEffect(new MobEffectInstance(CreepiaRegistry.BIND.get(), BIND_TICKS, 0, false, false, true), self);
-            Fx.sound(level(), prey.position(), SoundEvents.CHAIN_PLACE, 1.5F, 0.7F);
+            Fx.sound(level(), prey.position(), CreepiaRegistry.LOCK.get(), 1.5F, 0.7F);
             show(CreepiaRegistry.GLOW, prey.position().add(0, prey.getBbHeight() / 2, 0), 2);
             forced = X_BLAST;
         }
@@ -456,25 +477,25 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
         facePrey(8);
         Vec3 spot = self.position().add(forward().scale(0.65));
         if (time == 6) {
-            Fx.sound(level(), self.position(), SoundEvents.TRIDENT_THUNDER, 2, 1.8F);
+            Fx.sound(level(), self.position(), CreepiaRegistry.THUNDER.get(), 2, 1.2F);
             show(CreepiaRegistry.STREAK, spot.add(0, 8, 0), new Vec3(0, 0.6, 0), 10, 0, 0, 14);
         } else if (time == 20) {
             burst(spot.add(0, 0.3, 0), 2.4F);
             show(CreepiaRegistry.RING, spot.add(0, 0.15, 0), 7);
             show(CreepiaRegistry.CRACK, spot, Vec3.ZERO, 3.5F, self.getYRot(), 7, 40);
-            Fx.sound(level(), spot, SoundEvents.ANVIL_LAND, 1.4F, 0.7F);
+            Fx.sound(level(), spot, CreepiaRegistry.SLAM.get(), 1.8F, 1);
             for (LivingEntity e : around(self.position(), 5, 4)) {
                 push(e, self.position(), 1, 0.4);
             }
         } else if (time == 34) {
             self.setArmed();
-            Fx.sound(level(), spot, SoundEvents.TRIDENT_RETURN, 1.5F, 0.8F);
+            Fx.sound(level(), spot, CreepiaRegistry.HURL.get(), 1.5F, 0.8F);
         } else if (time == 41) {
             show(CreepiaRegistry.GLOW, self.position().add(0, 3.4, 0), 3);
-            Fx.sound(level(), spot, SoundEvents.TRIDENT_RIPTIDE_1, 1, 1.4F);
+            Fx.sound(level(), spot, CreepiaRegistry.HURL.get(), 1, 1.4F);
         } else if (time == 53) {
             show(CreepiaRegistry.SLASH, self.position().add(0, 1.1, 0), Vec3.ZERO, 3, self.getYRot(), 35, 7);
-            Fx.sound(level(), spot, SoundEvents.PLAYER_ATTACK_SWEEP, 1.5F, 0.7F);
+            Fx.sound(level(), spot, CreepiaRegistry.CUT.get(), 1.5F, 0.7F);
         }
     }
 
@@ -510,7 +531,7 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
         } else if (time == 5) {
             Vec3 look = forward(), at = self.position();
             show(CreepiaRegistry.SLASH, at.add(0, 1.1, 0), Vec3.ZERO, 3.8F, self.getYRot(), -18, 7);
-            Fx.sound(level(), at, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6F, 0.8F);
+            Fx.sound(level(), at, CreepiaRegistry.CUT.get(), 1.6F, 0.8F);
             for (int i = -1; i <= 1; i++) {
                 burst(at.add(look.yRot(i * 0.8F).scale(2.7)).add(0, 0.8, 0), 1.5F);
             }
@@ -531,7 +552,7 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
         } else if (time == 17) {
             show(CreepiaRegistry.SLASH, origin.add(0, 1.2, 0), Vec3.ZERO, 4, self.getYRot(), 88, 7);
             show(CreepiaRegistry.CRACK, onGround(origin.add(aim)), Vec3.ZERO, 14, self.getYRot(), 1, 46);
-            Fx.sound(level(), origin, SoundEvents.PLAYER_ATTACK_SWEEP, 2, 0.55F);
+            Fx.sound(level(), origin, CreepiaRegistry.CUT.get(), 2, 0.55F);
             Fx.sound(level(), origin, CreepiaRegistry.BIG_BLAST.get(), 2.5F, 1.2F);
         }
         if (time >= 17 && time < 27) {
@@ -550,14 +571,14 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
             Vec3 from = self.position().add(0, 1.3, 0).add(forward().scale(0.8));
             Vec3 at = prey == null ? from.add(forward().scale(12)) : prey.position().add(0, prey.getBbHeight() * 0.5, 0);
             level().addFreshEntity(new ThrownCreepiaSword(self, from, at));
-            Fx.sound(level(), from, SoundEvents.TRIDENT_THROW, 1.8F, 0.7F);
+            Fx.sound(level(), from, CreepiaRegistry.HURL.get(), 1.8F, 0.9F);
         }
     }
 
     void catchSword() {
         if (self.isAlive() && self.action() == THROW) {
             begin(CATCH);
-            Fx.sound(level(), self.position(), SoundEvents.TRIDENT_RETURN, 1.5F, 1);
+            Fx.sound(level(), self.position(), CreepiaRegistry.HURL.get(), 1.5F, 1);
         }
     }
 
@@ -571,7 +592,7 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
             Fx.sound(level(), self.position(), CreepiaRegistry.BREATH.get(), 3, 1);
         } else if (time == 50) {
             show(CreepiaRegistry.GLOW, self.getEyePosition(), 3);
-            Fx.sound(level(), self.position(), SoundEvents.AMETHYST_BLOCK_RESONATE, 2, 1.4F);
+            Fx.sound(level(), self.position(), CreepiaRegistry.GLINT.get(), 2, 0.9F);
         }
         if (time < 55) {
             facePrey(5);
@@ -579,12 +600,12 @@ final class CreepiaCombat extends CreepiaMoves<CreepiaEntity> {
         if (time >= 54 && time < 82 && time % 3 != 1) {
             Vec3 at = self.position().add(random.nextGaussian() * 0.8, 1 + random.nextGaussian() * 0.6, random.nextGaussian() * 0.8);
             show(CreepiaRegistry.SLASH, at, Vec3.ZERO, 3.5F + random.nextFloat() * 3, random.nextFloat() * 360, random.nextFloat() * 180, 8);
-            Fx.sound(level(), at, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6F, 0.8F + random.nextFloat() * 0.7F);
+            Fx.sound(level(), at, CreepiaRegistry.CUT.get(), 1.6F, 0.8F + random.nextFloat() * 0.7F);
         }
         if (time == 81) {
             origin = onGround(self.position());
             show(CreepiaRegistry.CRACK, origin, Vec3.ZERO, (float) ULTIMATE_RADIUS, self.getYRot(), 14, 66);
-            Fx.sound(level(), origin, CreepiaRegistry.CHARGE.get(), 4, 1);
+            Fx.cue(level(), origin, CreepiaRegistry.CHARGE.get(), 4, 1);
         } else if (time == 139) {
             Fx.sound(level(), self.position(), CreepiaRegistry.SNAP.get(), 4, 1);
         } else if (time >= 141 && time < 149) {

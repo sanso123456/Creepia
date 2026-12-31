@@ -4,6 +4,7 @@ import com.creepia.Creepia;
 import com.creepia.CreepiaRegistry;
 import com.creepia.fx.Fx;
 import com.creepia.fx.FxOptions;
+import com.creepia.fx.Tint;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
 import net.minecraft.core.particles.ParticleType;
@@ -44,7 +45,7 @@ abstract class CreepiaMoves<T extends AbstractCreepia> {
 
     final T self;
     final RandomSource random;
-    private final boolean charged;
+    private final Tint tint;
     int time;
     int pause = 8;
     boolean unleashed;
@@ -56,10 +57,10 @@ abstract class CreepiaMoves<T extends AbstractCreepia> {
     LivingEntity prey;
     Vec3 aim = Vec3.ZERO, origin = Vec3.ZERO;
 
-    CreepiaMoves(T self, boolean charged) {
+    CreepiaMoves(T self, Tint tint) {
         this.self = self;
         this.random = self.getRandom();
-        this.charged = charged;
+        this.tint = tint;
     }
 
     void begin(CreepiaAction action) {
@@ -137,13 +138,21 @@ abstract class CreepiaMoves<T extends AbstractCreepia> {
         return otherwise;
     }
 
-    final void death() {
+    int deathBlast() {
+        return DEATH_BLAST;
+    }
+
+    int deathLength() {
+        return DEATH.length;
+    }
+
+    void death() {
         if (time < 64 && time % 14 == 5) {
             Fx.sound(level(), self.position(), SoundEvents.CREEPER_PRIMED, 1, 0.8F + time / 100F);
         }
         if (time == 40) {
             show(CreepiaRegistry.CRACK, onGround(self.position()), Vec3.ZERO, 9, self.getYRot(), 9, 34);
-            Fx.sound(level(), self.position(), CreepiaRegistry.CHARGE.get(), 3, 1.9F);
+            Fx.cue(level(), self.position(), CreepiaRegistry.IMPLODE.get(), 3, 1.06F);
         } else if (time >= DEATH_BLAST && time < DEATH_BLAST + 6) {
             int k = time - DEATH_BLAST;
             double r = k * 2.9;
@@ -155,7 +164,7 @@ abstract class CreepiaMoves<T extends AbstractCreepia> {
             if (k == 0) {
                 show(CreepiaRegistry.RING, self.position().add(0, 0.3, 0), Vec3.ZERO, 26, 0, 0, 16);
                 show(CreepiaRegistry.GLOW, self.position().add(0, 2, 0), Vec3.ZERO, 18, 0, 0, 12);
-                Fx.sound(level(), self.position(), CreepiaRegistry.BIG_BLAST.get(), 8, 0.7F);
+                Fx.sound(level(), self.position(), CreepiaRegistry.BIG_BLAST.get(), 8, 0.85F);
                 breakBlocks(self.position(), 8);
                 self.setInvisible(true);
                 self.dropExperience();
@@ -169,7 +178,7 @@ abstract class CreepiaMoves<T extends AbstractCreepia> {
     }
 
     final void show(Supplier<ParticleType<FxOptions>> type, Vec3 pos, Vec3 motion, float size, float yaw, float roll, int life) {
-        Fx.send(level(), type, pos, motion, size, yaw, roll, life, charged);
+        Fx.send(level(), type, pos, motion, size, yaw, roll, life, tint);
     }
 
     final void show(Supplier<ParticleType<FxOptions>> type, Vec3 pos, float size) {
@@ -177,7 +186,7 @@ abstract class CreepiaMoves<T extends AbstractCreepia> {
     }
 
     final void burst(Vec3 pos, float radius) {
-        Fx.blast(level(), pos, radius, charged);
+        Fx.blast(level(), pos, radius, tint);
     }
 
     final boolean blast(Vec3 centre, double radius, float damage, double push, double lift) {
@@ -198,7 +207,7 @@ abstract class CreepiaMoves<T extends AbstractCreepia> {
 
     final Iterable<LivingEntity> around(Vec3 centre, double radius, double height) {
         AABB box = AABB.ofSize(centre, radius * 2, height * 2, radius * 2);
-        return level().getEntitiesOfClass(LivingEntity.class, box, e -> e != self && e.isAlive() && EntitySelector.NO_SPECTATORS.test(e)
+        return level().getEntitiesOfClass(LivingEntity.class, box, e -> e != self && Wounds.isThere(e) && EntitySelector.NO_SPECTATORS.test(e)
                 && e.position().subtract(centre).horizontalDistance() - e.getBbWidth() / 2 <= radius);
     }
 
@@ -211,13 +220,16 @@ abstract class CreepiaMoves<T extends AbstractCreepia> {
             return false;
         }
         DamageSource source = new DamageSource(victim.level().registryAccess().registryOrThrow(Registries.DAMAGE_TYPE).getHolderOrThrow(CreepiaRegistry.EXPLOSION), direct, owner);
-        float before = victim.getHealth(), left = Math.max(0, before - damage);
+        float was = victim.getHealth(), before = Wounds.health(victim), left = Math.max(0, before - damage);
         int totems = totems(victim);
         victim.invulnerableTime = 0;
         boolean hurt = victim.hurt(source, damage);
         float now = victim.getHealth();
-        boolean spared = totems(victim) < totems || now > before || hurt && left == 0 && before > 1 && now <= 1;
-        if (victim.isAlive() && now > left && !spared) {
+        if (totems(victim) < totems || left == 0 && now > was + Wounds.tolerance(was) && Wounds.spare(victim) || hurt && left == 0 && before > 1 && now > 0 && now <= 1) {
+            Wounds.forget(victim);
+        } else if (!Wounds.isThere(victim)) {
+            return true;
+        } else if (left == 0 || now > left + Wounds.tolerance(left)) {
             if (!hurt) {
                 victim.level().broadcastDamageEvent(victim, source);
                 if (owner != null) {
@@ -225,13 +237,9 @@ abstract class CreepiaMoves<T extends AbstractCreepia> {
                 }
             }
             victim.getCombatTracker().recordDamage(source, now - left);
-            victim.setHealth(left);
-            if (victim.getHealth() == now) {
-                victim.getEntityData().set(LivingEntity.DATA_HEALTH_ID, left);
-            }
-            if (victim.isDeadOrDying()) {
-                victim.die(source);
-            }
+            Wounds.hold(victim, source, left);
+        } else {
+            Wounds.observe(victim, source, before);
         }
         return true;
     }
@@ -360,9 +368,9 @@ abstract class CreepiaMoves<T extends AbstractCreepia> {
     }
 
     final void blinkInto(Vec3 spot) {
-        Fx.blink(level(), self.position(), charged);
+        Fx.blink(level(), self.position(), tint);
         self.teleportTo(spot.x, spot.y, spot.z);
         self.setDeltaMovement(Vec3.ZERO);
-        Fx.blink(level(), spot, charged);
+        Fx.blink(level(), spot, tint);
     }
 }

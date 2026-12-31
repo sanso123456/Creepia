@@ -119,6 +119,10 @@ public final class CreepiaEntity extends AbstractCreepia {
             return;
         }
         super.setHealth(1);
+        if (combat.isBetween()) {
+            combat.roused();
+            return;
+        }
         if (form() == Form.SECOND) {
             combat.lastStand();
         } else {

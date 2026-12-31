@@ -85,8 +85,12 @@ abstract class FxParticle extends TextureSheetParticle {
         setColor((rgb >> 16 & 255) / 255F, (rgb >> 8 & 255) / 255F, (rgb & 255) / 255F);
     }
 
-    void color(int green, int blue) {
-        color(options.charged() ? blue : green);
+    void color(int green, int blue, int violet) {
+        color(switch (options.tint()) {
+            case FIRE -> green;
+            case VOLT -> blue;
+            case VOID -> violet;
+        });
     }
 
     Vec3 local(Camera camera, float partial) {

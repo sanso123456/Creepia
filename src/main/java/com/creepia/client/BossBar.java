@@ -3,6 +3,7 @@ package com.creepia.client;
 import com.creepia.Creepia;
 import com.creepia.entity.CreepiaEntity;
 import com.creepia.entity.ElectrifiedCreepia;
+import com.creepia.entity.SingularityCreepia;
 import com.mojang.blaze3d.systems.RenderSystem;
 import net.minecraft.Util;
 import net.minecraft.client.Minecraft;
@@ -10,6 +11,7 @@ import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.util.FastColor;
 import net.minecraft.util.Mth;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.BossEvent;
@@ -23,10 +25,10 @@ import java.util.WeakHashMap;
 
 @Mod.EventBusSubscriber(modid = Creepia.MODID, value = Dist.CLIENT)
 public final class BossBar {
-    private static final ResourceLocation BAR = Creepia.id("textures/gui/boss_bar.png"), ICONS = Creepia.id("textures/gui/boss_icons.png");
+    private static final ResourceLocation BAR = Creepia.id("textures/gui/boss_bar.png"), ICONS = Creepia.id("textures/gui/boss_icons.png"), HOLES = Creepia.id("textures/gui/boss_holes.png");
     private static final int WIDTH = 202, INSIDE = 198, ICON = 32;
 
-    private enum Look {FIRST, SECOND, ELECTRIFIED, OVERLOAD}
+    private enum Look {FIRST, SECOND, ELECTRIFIED, OVERLOAD, SINGULARITY}
 
     private static final class Trail {
         float shown = -1, wait, shake;
@@ -46,6 +48,7 @@ public final class BossBar {
             case CreepiaEntity.BAR_SECOND -> Look.SECOND;
             case ElectrifiedCreepia.BAR -> Look.ELECTRIFIED;
             case ElectrifiedCreepia.BAR_OVERLOAD -> Look.OVERLOAD;
+            case SingularityCreepia.BAR -> Look.SINGULARITY;
             default -> null;
         };
         if (look != null) {
@@ -74,6 +77,11 @@ public final class BossBar {
         float time = Util.getMillis() % 1_000_000 / 50F;
         int x = centre - WIDTH / 2, y = top + 13, skin = electric ? 64 : 0;
         int filled = fill(health), lost = fill(trail.shown);
+        if (look == Look.SINGULARITY) {
+            singularity(gui, x, y, filled, lost, time, trail.shake);
+            name(gui, boss.getName(), centre, top - 9, time);
+            return;
+        }
         bar(gui, x + 2, y + 2, 0, skin + 16, INSIDE, 8);
         bar(gui, x + 2, y + 2, 0, skin + 48, lost, 8);
         bar(gui, x + 2, y + 2, 0, skin + 32, filled, 8);
@@ -95,6 +103,77 @@ public final class BossBar {
         Font font = Minecraft.getInstance().font;
         Component name = boss.getName();
         gui.drawString(font, name, centre - font.width(name) / 2, top - 9, electric ? overload && (int) (time / 2) % 2 == 0 ? 0xFFFFFF : 0xBFF4FF : 0xFFFFFF);
+    }
+
+    private static void singularity(GuiGraphics gui, int x, int y, int filled, int lost, float time, float hit) {
+        gui.pose().pushPose();
+        gui.pose().scale(0.5F, 0.5F, 1);
+        int left = x * 2, top = y * 2, right = left + WIDTH * 2, bottom = top + 24;
+        gui.drawManaged(() -> {
+            gui.fill(left + 2, top, right - 2, bottom, 0xFF0A0314);
+            gui.fill(left, top + 2, right, bottom - 2, 0xFF0A0314);
+            gui.fill(left + 2, top + 1, right - 2, top + 2, 0xFF7A3AD8);
+            gui.fill(left + 2, bottom - 2, right - 2, bottom - 1, 0xFF3A1670);
+            gui.fill(left + 1, top + 2, left + 2, bottom - 2, 0xFF5A24A8);
+            gui.fill(right - 2, top + 2, right - 1, bottom - 2, 0xFF5A24A8);
+            gui.fillGradient(left + 4, top + 4, right - 4, bottom - 4, 0xFF170A2A, 0xFF07020E);
+            int from = left + 4, floor = bottom - 4;
+            if (lost > filled) {
+                gui.fill(from + filled * 2, top + 8, from + lost * 2, floor, 0x70D8B0FF);
+            }
+            float swell = 1.6F + hit * 0.7F;
+            for (int i = 0; i < filled * 2; i += 2) {
+                float wave = Mth.sin(i * 0.055F + time * 0.17F) + 0.6F * Mth.sin(i * 0.13F - time * 0.23F) + 0.3F * Mth.sin(i * 0.31F + time * 0.4F);
+                int surface = top + 7 + Math.round(wave * swell * 0.6F), column = from + i;
+                float deep = Mth.sin(i * 0.035F - time * 0.09F) * Mth.sin(i * 0.021F + time * 0.05F) * 0.5F + 0.5F;
+                int body = mix(0xFF6A22DC, 0xFF9A46FF, deep), dark = mix(0xFF2A0A66, 0xFF4614A0, deep);
+                surface = Math.max(top + 4, surface);
+                gui.fillGradient(column, surface, column + 2, floor, body, dark);
+                gui.fill(column, surface, column + 2, surface + 1, 0xFFF0DCFF);
+                gui.fill(column, surface + 1, column + 2, surface + 2, 0xFFC48CFF);
+                float net = Mth.sin(i * 0.16F + time * 0.11F) + Mth.sin(i * 0.09F - time * 0.15F);
+                if (net > 1.1F) {
+                    int depth = floor - 5 + Math.round(Mth.sin(i * 0.2F + time * 0.1F) * 2);
+                    gui.fill(column, depth, column + 2, depth + 1, 0x90D8A8FF);
+                }
+            }
+            for (int i = 0; i < 22; i++) {
+                float k = (time * (0.012F + 0.0004F * (noise(i) % 30)) + (noise(i + 50) % 100) / 100F) % 1;
+                int bubble = noise(i * 7 + (int) (time * (0.012F + 0.0004F * (noise(i) % 30)) + (noise(i + 50) % 100) / 100F) * 131) % (INSIDE * 2 - 4);
+                if (bubble < filled * 2 - 4) {
+                    int height = floor - 2 - (int) (k * 9), size = i % 3 == 0 ? 2 : 1;
+                    gui.fill(from + bubble, height, from + bubble + size, height + size, 0xB0EAD0FF);
+                }
+            }
+            if (filled > 4) {
+                for (int i = 0; i < (hit > 0 ? 16 : 5); i++) {
+                    float k = (time * 0.045F + i * 0.37F) % 1;
+                    int drop = noise(i * 13 + (int) (time * 0.045F + i * 0.37F) * 977) % (filled * 2 - 4), height = top + 6 - Math.round(Mth.sin(k * Mth.PI) * (9 + noise(i) % 6));
+                    gui.fill(from + drop, height, from + drop + 2, height + 2, 0xFFB876FF);
+                    gui.fill(from + drop, height, from + drop + 1, height + 1, 0xFFF4E4FF);
+                }
+            }
+        });
+        gui.pose().popPose();
+        RenderSystem.enableBlend();
+        int frame = (int) (time / 2.2F) % 8;
+        gui.blit(HOLES, x - 24, y - 10, ICON, ICON, frame * 64, 0, 64, 64, 512, 64);
+        gui.blit(HOLES, x + WIDTH + 24 - ICON, y - 10, ICON, ICON, (7 - frame) * 64, 0, 64, 64, 512, 64);
+    }
+
+    private static int mix(int a, int b, float k) {
+        return FastColor.ARGB32.lerp(Mth.clamp(k, 0, 1), a, b);
+    }
+
+    private static void name(GuiGraphics gui, Component name, int centre, int y, float time) {
+        Font font = Minecraft.getInstance().font;
+        String text = name.getString();
+        int x = centre - font.width(text) / 2, i = 0;
+        for (int letter : text.codePoints().toArray()) {
+            String s = Character.toString(letter);
+            gui.drawString(font, s, x, y, mix(0xFF9C4CFF, 0xFFF0DCFF, 0.5F + 0.5F * Mth.sin(i++ * 0.35F - time * 0.12F)));
+            x += font.width(s);
+        }
     }
 
     private static void current(GuiGraphics gui, int x, int y, int filled, float time, boolean overload) {

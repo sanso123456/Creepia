@@ -3,6 +3,7 @@ package com.creepia.client.model;
 import com.creepia.entity.AbstractCreepia;
 import com.creepia.entity.CreepiaAction;
 import com.creepia.entity.ElectrifiedCreepia;
+import com.creepia.entity.SingularityCreepia;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.model.EntityModel;
@@ -35,6 +36,7 @@ public final class CreepiaModel extends EntityModel<AbstractCreepia> {
 
     private static final class Memory {
         int action;
+        String played = "";
         float since = -100;
         final float[] from, shown;
 
@@ -81,7 +83,8 @@ public final class CreepiaModel extends EntityModel<AbstractCreepia> {
     public void setupAnim(AbstractCreepia entity, float walk, float walkAmount, float age, float headYaw, float headPitch) {
         CreepiaAction action = entity.action();
         boolean idle = action == CreepiaAction.IDLE;
-        Animation animation = Animations.get(idle ? entity.idleAnimation() : action.animation);
+        String name = idle ? entity.idleAnimation() : entity.animation();
+        Animation animation = Animations.get(name);
         if (animation == null) {
             return;
         }
@@ -89,7 +92,8 @@ public final class CreepiaModel extends EntityModel<AbstractCreepia> {
         dying = entity.deathTime > 0;
 
         Memory memory = memories.computeIfAbsent(entity, e -> new Memory(pose.length));
-        if (memory.action != entity.actionKey()) {
+        if (memory.action != entity.actionKey() || !memory.played.equals(name)) {
+            memory.played = name;
             memory.action = entity.actionKey();
             memory.since = age;
             System.arraycopy(memory.shown, 0, memory.from, 0, pose.length);
@@ -124,10 +128,23 @@ public final class CreepiaModel extends EntityModel<AbstractCreepia> {
             });
         }
 
-        if (idle) {
+        Animation devour = Animations.get("devour");
+        float struck = entity instanceof SingularityCreepia singular && !dying ? singular.devourTime(partial) : Float.MAX_VALUE;
+        boolean devouring = devour != null && struck < devour.length;
+        if (devouring) {
+            devour.sample(struck, (bone, channel, x, y, z) -> {
+                if (channel == Animation.ROTATION) {
+                    add(bone, x, y, z);
+                }
+            });
+        }
+
+        if (idle && !(entity instanceof SingularityCreepia)) {
             walk(walk, Math.min(1, walkAmount), entity.sword());
         }
-        look(action, headYaw, headPitch);
+        if (!devouring && !(entity instanceof SingularityCreepia singular && singular.isAsleep())) {
+            look(action, headYaw, headPitch);
+        }
         if (action == CreepiaAction.OVERLOAD && entity instanceof ElectrifiedCreepia electrified) {
             follow(electrified, time);
         }
@@ -154,7 +171,7 @@ public final class CreepiaModel extends EntityModel<AbstractCreepia> {
         show("collarUp", hoodUp);
         show("hoodDown", !hoodUp);
         show("hairBack", !hoodUp);
-        String face = parrying ? parry.face(parried) : idle && entity.hurtTime > 4 ? "hurt" : animation.face(time);
+        String face = devouring ? devour.face(struck) : parrying ? parry.face(parried) : idle && entity.hurtTime > 4 ? "hurt" : animation.face(time);
         for (String f : FACES) {
             show("face_" + f, f.equals(face));
         }
@@ -194,7 +211,7 @@ public final class CreepiaModel extends EntityModel<AbstractCreepia> {
     private void look(CreepiaAction action, float yaw, float pitch) {
         float weight = switch (action) {
             case IDLE -> 1;
-            case FAN, COUNTER, X_BLAST, WINK, SLASH, THROW, CATCH, DASH, FLURRY -> 0.6F;
+            case FAN, COUNTER, X_BLAST, WINK, SLASH, THROW, CATCH, DASH, FLURRY, RIFT -> 0.6F;
             default -> 0;
         };
         add("head", Mth.clamp(pitch, -50, 45) * weight * 0.8F, Mth.clamp(Mth.wrapDegrees(yaw), -65, 65) * weight, 0);
@@ -215,6 +232,25 @@ public final class CreepiaModel extends EntityModel<AbstractCreepia> {
             bones.get("face_" + face).part.skipDraw = true;
         }
         return this;
+    }
+
+    public void renderHead(PoseStack stack, VertexConsumer buffer, int light, int overlay, String hood) {
+        for (Bone bone : list) {
+            bone.part.resetPose();
+        }
+        show("hoodUp", true);
+        show("hoodOpen", hood.equals("up"));
+        show("hoodDeep", hood.equals("deep"));
+        show("hairBack", false);
+        for (String side : SIDES) {
+            show("lock" + side + "2", false);
+        }
+        for (String f : FACES) {
+            show("face_" + f, f.equals("neutral"));
+        }
+        ModelPart head = bones.get("head").part;
+        head.setPos(0, 0, 0);
+        head.render(stack, new SoftNormals(buffer, up), light, overlay, 1, 1, 1, 1);
     }
 
     public void toHand(PoseStack stack, String side) {

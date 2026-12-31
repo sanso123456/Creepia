@@ -1,24 +1,40 @@
 package com.creepia.item;
 
+import com.creepia.client.render.HeadItemRenderer;
+import net.minecraft.client.renderer.BlockEntityWithoutLevelRenderer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.Mob;
 import net.minecraft.world.item.ItemStack;
+import net.minecraftforge.client.extensions.common.IClientItemExtensions;
 import net.minecraftforge.common.ForgeSpawnEggItem;
 
+import java.util.function.Consumer;
 import java.util.function.Supplier;
 
 public final class CreepiaSpawnEggItem extends ForgeSpawnEggItem {
     private final int from, to;
-    public final boolean charged;
+    public final Look look;
 
-    public CreepiaSpawnEggItem(Supplier<? extends EntityType<? extends Mob>> type, int from, int to, boolean charged) {
+    public enum Look {FIRE, VOLT, VOID}
+
+    public CreepiaSpawnEggItem(Supplier<? extends EntityType<? extends Mob>> type, int from, int to, Look look) {
         super(type, 0xFFFFFF, 0xFFFFFF, new Properties());
         this.from = from;
         this.to = to;
-        this.charged = charged;
+        this.look = look;
+    }
+
+    @Override
+    public void initializeClient(Consumer<IClientItemExtensions> consumer) {
+        consumer.accept(new IClientItemExtensions() {
+            @Override
+            public BlockEntityWithoutLevelRenderer getCustomRenderer() {
+                return HeadItemRenderer.get();
+            }
+        });
     }
 
     public int color(float k) {

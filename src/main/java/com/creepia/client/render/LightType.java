@@ -12,6 +12,17 @@ final class LightType extends RenderType {
         });
     }
 
+    static final RenderType SOLID = plain("solid", NO_TRANSPARENCY, true), GLOW = plain("glow", LIGHTNING_TRANSPARENCY, false), VEIL = plain("veil", TRANSLUCENT_TRANSPARENCY, false);
+
+    private static RenderType plain(String name, TransparencyStateShard transparency, boolean solid) {
+        return create("creepia:" + name, DefaultVertexFormat.POSITION_COLOR, VertexFormat.Mode.QUADS, 1024, false, !solid, CompositeState.builder()
+                .setShaderState(POSITION_COLOR_SHADER)
+                .setTransparencyState(transparency)
+                .setCullState(NO_CULL)
+                .setWriteMaskState(solid ? COLOR_DEPTH_WRITE : COLOR_WRITE)
+                .createCompositeState(false));
+    }
+
     static RenderType scrolled(ResourceLocation texture, boolean cull, float u, float v) {
         return create("creepia:light", DefaultVertexFormat.NEW_ENTITY, VertexFormat.Mode.QUADS, 256, false, true, CompositeState.builder()
                 .setShaderState(RENDERTYPE_ENERGY_SWIRL_SHADER)

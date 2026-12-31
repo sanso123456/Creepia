@@ -1,114 +1,245 @@
+import glob
+import json
 import os
 import subprocess
+import sys
 import numpy as np
 
 SR = 44100
-OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "main", "resources", "assets", "creepia", "sounds")
-rng = np.random.default_rng(1)
+HERE = os.path.dirname(os.path.abspath(__file__))
+ASSETS = os.path.join(HERE, "..", "src", "main", "resources", "assets", "creepia")
+OUT = os.path.join(ASSETS, "sounds")
 
 
-def band(n, lo, hi, tilt=0.0):
-    s = np.fft.rfft(rng.normal(size=n))
-    f = np.fft.rfftfreq(n, 1 / SR)
-    m = 1 / (1 + (lo / np.maximum(f, 1)) ** 6) / (1 + (f / hi) ** 6) / np.maximum(f, 30) ** tilt
-    x = np.fft.irfft(s * m, n)
-    return x / np.abs(x).max()
+def take(name, a=0.0, b=None):
+    pcm = subprocess.run(["ffmpeg", "-v", "error", "-i", os.path.join(HERE, "takes", name + ".flac"), "-ac", "1", "-ar", str(SR), "-f", "f32le", "-"],
+                         capture_output=True, check=True).stdout
+    x = np.frombuffer(pcm, "<f4").astype(float)
+    x = x / np.abs(x).max()
+    x = x[int(a * SR):None if b is None else int(b * SR)].copy()
+    if b is not None:
+        n = len(x) * 2 // 5
+        x[-n:] *= np.cos(np.linspace(0, np.pi / 2, n))
+    return x
 
 
-def sweep(f):
-    return np.sin(2 * np.pi * np.cumsum(f) / SR)
+def back(x):
+    return x[::-1].copy()
 
 
-def save(name, x, peak=.9):
-    fade = min(400, len(x) // 8)
-    x[:fade // 4] *= np.linspace(0, 1, fade // 4)
-    x[-fade:] *= np.linspace(1, 0, fade)
-    pcm = (x / np.abs(x).max() * peak * 32767).astype("<i2").tobytes()
-    os.makedirs(OUT, exist_ok=True)
-    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "s16le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "4",
-                    "-map_metadata", "-1", os.path.join(OUT, name + ".ogg")], input=pcm, check=True)
+def eq(x, *points):
+    s = np.fft.rfft(np.pad(x, (0, 4096)))
+    f = np.maximum(np.fft.rfftfreq(len(x) + 4096, 1 / SR), 1)
+    g = np.interp(np.log(f), np.log([p[0] for p in points]), [p[1] for p in points])
+    return np.fft.irfft(s * 10 ** (g / 20), len(x) + 4096)[:len(x)]
 
 
-def breath():
-    n = int(1.15 * SR)
-    t = np.linspace(0, 1, n)
-    env = np.sin(np.pi * t ** 1.4) ** 1.3
-    x = band(n, 350, 900) * .5 * env + band(n, 900, 2600) * env * t ** .6 * .8 + band(n, 2600, 6500) * env * t ** 1.6 * .5
-    save("breath", x, .7)
+def pitch(x, k):
+    x = eq(x, (19000 / k, 0), (21000 / k, -60)) if k > 1 else x
+    return np.interp(np.arange(0, len(x) - 1, k), np.arange(len(x)), x)
 
 
-def snap():
-    n = int(.32 * SR)
-    t = np.arange(n) / SR
-    x = band(n, 1500, 4200) * np.exp(-t * 95) + sweep(np.full(n, 1950.)) * np.exp(-t * 130) * .5
-    d = int(.009 * SR)
-    y = x * .35
-    y[d:] += x[:-d]
-    tail = band(n, 800, 3000) * np.exp(-t * 16) * .05
-    save("snap", y + tail)
+def level(x, seconds):
+    n = max(1, int(seconds * SR))
+    c = np.cumsum(np.concatenate([np.zeros(n), x ** 2, np.zeros(n)]))
+    return np.sqrt(np.maximum(1e-9, (c[2 * n // 2 + n // 2:][:len(x)] - c[n // 2:][:len(x)]) / n))
 
 
-def charge():
-    n = int(3.0 * SR)
-    t = np.linspace(0, 1, n)
-    f = 38 + 74 * t ** 2.2
-    trem = .72 + .28 * np.sin(2 * np.pi * np.cumsum(5 + 17 * t ** 2) / SR)
-    x = (sweep(f) + .45 * sweep(f * 2.01) + .22 * sweep(f * 3.02)) * trem * (.25 + .75 * t ** 1.5)
-    x += band(n, 60, 420, .5) * (.2 + .6 * t ** 2) * trem
-    x += band(n, 1800, 5200) * t ** 5 * .22
-    save("charge", np.tanh(x * 1.5))
+def even(x, amount, seconds=.12):
+    e = level(x, seconds)
+    return x * np.maximum(e, e.max() * .03) ** -amount
+
+
+def shape(x, *points):
+    return x * np.interp(np.arange(len(x)) / SR, [p[0] for p in points], [p[1] for p in points])
+
+
+def rise(x, power):
+    return x * np.linspace(0, 1, len(x)) ** power
+
+
+def fit(x, seconds):
+    n = int(seconds * SR)
+    return x[:n] if len(x) >= n else np.pad(x, (0, n - len(x)))
+
+
+def mix(seconds, *layers):
+    out = np.zeros(int(seconds * SR))
+    for x, at, gain in layers:
+        k = int(at * SR)
+        x = x[:max(0, len(out) - k)] / np.abs(x).max()
+        out[k:k + len(x)] += x * gain
+    return out
+
+
+def until(peak, seconds, x, top):
+    shift = int((peak - top) * SR)
+    x = np.pad(x, (shift, 0)) if shift > 0 else x[-shift:]
+    return fit(x, seconds)
+
+
+def master(x, loud, drive):
+    x = eq(x, (18, -40), (32, -7), (55, -3), (90, 0), (160, 2), (1200, 3), (5000, 2), (12000, 0), (19000, -6))
+    x = x / np.abs(x).max()
+    x = np.tanh(x * drive) / np.tanh(drive)
+    x *= 10 ** (loud / 20) / level(x, .1).max()
+    hot = np.abs(x) > .7
+    x[hot] = np.sign(x[hot]) * (.7 + .27 * np.tanh((np.abs(x[hot]) - .7) / .27))
+    return x
+
+
+PEAK = {"swallow": .9, "implode": 1.7, "whitehole": 1.8, "charge": 3.0, "gather": 3.2}
+SMOOTH = dict(loud=-15, drive=1.1)
+HIT = dict(loud=-10.5, drive=1.8)
+HUGE = dict(loud=-8, drive=2.2)
+
+
+def blast():
+    return [shape(take("blast_%d" % i, 0, 1.5), (0, 1), (.9, 1), (1.5, 0)) for i in (1, 2, 3, 4)], dict(loud=-13, drive=1.8)
 
 
 def big_blast():
-    n = int(3.4 * SR)
-    t = np.arange(n) / SR
-    crack = band(n, 900, 7000, .3) * np.exp(-t * 20) * .9
-    body = band(n, 50, 900, .7) * np.exp(-t * 3.6) * 1.5
-    boom = sweep(30 + 80 * np.exp(-t * 6)) * np.exp(-t * 2.4) * 1.3
-    rumble = band(n, 25, 180, .4) * np.exp(-t * 1.25) * (1 - np.exp(-t * 9)) * 1.1
-    x = np.tanh((crack + body + boom + rumble) * 1.7)
-    for d, g in ((.11, .25), (.23, .16), (.41, .1)):
-        k = int(d * SR)
-        x[k:] += x[:-k] * g
-    save("big_blast", x, .95)
+    return [mix(4, (take("bigblast_1"), 0, 1), (take("thunder_2"), 0, .35)), mix(4, (take("bigblast_2"), 0, 1), (take("blast_2"), 0, .4))], HUGE
+
+
+def cataclysm():
+    tail = pitch(take("bigblast_2"), .62)
+    return [mix(7, (take("thunder_2"), 0, .5), (take("cataclysm_2"), 0, 1), (tail, .1, .7), (take("cataclysm_1", .2), .55, .7), (pitch(take("omen_1"), .8), .2, .35))], dict(loud=-6.5, drive=2.4)
+
+
+def omen():
+    return [mix(8, (take("omen_1"), 0, 1), (take("rift_1", .3), 0, .3), (pitch(take("cataclysm_1", .2), .62), .6, .5))], dict(loud=-11, drive=1.6)
+
+
+def implode():
+    p = PEAK["implode"]
+    return [mix(p + .25, (until(p, p + .1, take("implode_2"), 1.78), 0, 1), (rise(back(take("bigblast_1", .03, p)), 2), .03, .8), (take("blast_3", 0, .25), p - .01, .35))], HIT
+
+
+def whitehole():
+    p = PEAK["whitehole"]
+    glare = rise(even(take("beam_1", .3)[:int(p * SR)], .6), 2.2)
+    return [mix(p + .12, (take("glint_2"), 0, .35), (rise(back(take("cataclysm_2", .01, p)), 1.5), .01, 1), (glare, 0, .7),
+                (rise(back(pitch(take("glint_2", .09), .84)), 1.5), p - 1.67, .3))], HIT
+
+
+def swallow():
+    p = PEAK["swallow"]
+    return [mix(p + .2, (until(p, p + .12, take("swallow_1"), 1.07), 0, .8), (rise(back(take(b, .02, .8)), 1.4), p - .78, .8), (take("kick_2", .2, .4), p - .02, .4))
+            for b in ("blast_1", "blast_4")], dict(loud=-12.5, drive=1.6)
+
+
+def pulse():
+    return [mix(1.5, (eq(take("blast_1"), (200, 0), (900, -18), (4000, -34)), 0, 1), (eq(take("palm_2"), (300, 0), (3000, -12)), 0, .45))], dict(loud=-17, drive=1.5)
+
+
+def glint():
+    return [mix(1.5, (take("glint_2", .02), 0, 1), (take("clang_2"), .06, .16)), mix(1.5, (take("glint_1", .22), 0, 1), (take("glint_2", .02), 0, .8))], dict(loud=-15.5, drive=1.2)
+
+
+def rift():
+    return [mix(3, (take("rift_1", .1), 0, 1), (take("rift_2", .25), .16, .45)), mix(3, (take("rift_2", .1), 0, .9), (even(take("rift_1", .1), .3), 0, .7))], dict(loud=-11.5, drive=1.6)
+
+
+def blade():
+    return [mix(2, (take("blade_%d" % i, .1), 0, 1), (take("slam_1", .14), .16, .6), (take("clang_1"), .14, .25)) for i in (1, 2)], HIT
+
+
+def kick():
+    return [mix(1.2, (take("kick_1", .52), 0, 1), (take("slam_2"), 0, .35)), mix(1.2, (take("kick_2", .17), 0, 1), (take("blast_3"), 0, .35))], HIT
+
+
+def palm():
+    return [mix(1.5, (rise(take("palm_2", 0, 1.5), .5), 0, .8), (take("glint_1", .1), .15, .3))], SMOOTH
+
+
+def lock():
+    return [mix(1, (take("lock_2", .38), 0, 1), (take("clang_%d" % i), .11, .4), (take("slam_2", 0, .5), .11, .5)) for i in (1, 2)], dict(loud=-13.5, drive=1.6)
+
+
+def warp():
+    return [mix(.9, (take("warp_%d" % i, .08), 0, 1), (take("swallow_2", .3, .85), 0, .4)) for i in (1, 2, 3)], dict(loud=-15, drive=1.5)
+
+
+def breath():
+    return [take("breath_1"), take("breath_2", .1)], dict(loud=-17, drive=1)
+
+
+def snap():
+    return [take("snap_1"), take("snap_2")], dict(loud=-15, drive=1.6)
+
+
+def charge():
+    p = PEAK["charge"]
+    return [mix(p + .05, (rise(even(take("charge_1"), .8), 1), 0, .8), (rise(back(take("bigblast_2", .05, p)), 1), .05, .9), (rise(even(take("slam_2", .1), .7), 1), 1.5, .3))], HIT
 
 
 def zap():
-    n = int(.42 * SR)
-    t = np.arange(n) / SR
-    x = np.zeros(n)
-    for at in np.sort(rng.uniform(0, .26, 26)) ** 1.3:
-        k = int(at * SR)
-        m = min(n - k, int(.03 * SR))
-        x[k:k + m] += band(m, 1200, 9000) * np.exp(-np.arange(m) / SR * rng.uniform(130, 420)) * rng.uniform(.3, 1) * np.exp(-at * 5)
-    hum = np.sign(sweep(np.full(n, 118.))) * band(n, 300, 3500) * np.exp(-t * 13) * .5
-    save("zap", np.tanh((x + hum) * 2.2), .8)
+    return [take("zap_1"), take("zap_3"), take("zap_2", 0, .45)], dict(loud=-15, drive=1.7)
 
 
 def gather():
-    n = int(3.2 * SR)
-    t = np.linspace(0, 1, n)
-    f = 70 * 2 ** (3.1 * t ** 1.5)
-    buzz = (np.tanh(3 * sweep(f)) * .4 + np.tanh(3 * sweep(f * 1.503)) * .25 + sweep(f * 4.02) * .22) * (.15 + .85 * t ** 1.4)
-    air = band(n, 700, 6000) * t ** 3 * .35 * (.7 + .3 * sweep(9 + 30 * t))
-    x = buzz + air
-    for at in rng.uniform(0, 1, 90) ** .55:
-        k = int(at * n * .985)
-        m = min(n - k, int(.025 * SR))
-        x[k:k + m] += band(m, 1800, 9500) * np.exp(-np.arange(m) / SR * 260) * .9 * at
-    save("gather", np.tanh(x * 1.5), .85)
+    p = PEAK["gather"]
+    layers = [(rise(even(take("beam_1")[:int(p * SR)], .7), 1.6), 0, .8), (rise(back(take("thunder_1", .06)), 1), p - 2.44, .7), (even(take("gather_1", .1), .6), 0, .3)]
+    for i, at in enumerate((.1, .75, 1.3, 1.75, 2.1, 2.4, 2.62, 2.8, 2.95, 3.05)):
+        layers.append((pitch(take("zap_%d" % (1 + i % 3), 0, .4), .85 + .05 * i), at, .25 + .04 * i))
+    return [mix(p + .05, *layers)], HIT
 
 
 def beam():
-    n = int(5.4 * SR)
-    t = np.arange(n) / SR
-    wob = 1 + .012 * np.sin(2 * np.pi * 7.3 * t)
-    low = np.tanh(2.5 * sweep(55 * wob)) * .7 + np.tanh(3 * sweep(110.7 * wob)) * .4 + np.tanh(3 * sweep(221.9 * wob)) * .18
-    roar = band(n, 70, 1300, .55) * 1.1 + band(n, 1500, 7500) * .28 * (.6 + .4 * np.tanh(3 * sweep(np.full(n, 31.))))
-    x = (low + roar) * np.minimum(1, t / .05) * np.minimum(1, (5.4 - t) / .7)
-    x += band(n, 900, 8000) * np.exp(-t * 9) * 1.2
-    save("beam", np.tanh(x * 1.1), .95)
+    x = even(take("beam_1"), .85, .3)
+    t = 5.4
+    return [mix(t, (shape(x, (0, 1), (4.7, 1), (t, 0)), 0, 1), (shape(even(np.concatenate([take("zap_2")[:int(.55 * SR)]] * 9), .5), (0, 1), (4.4, .8), (4.9, 0)), .1, .35),
+                (take("thunder_1"), 0, .5))], dict(loud=-9.5, drive=1.8)
 
 
-for f in (breath, snap, charge, big_blast, zap, gather, beam):
-    f()
+def slash():
+    return [take("slash_1", 0, .4), take("slash_2", 0, .5), take("slash_3", .08, .6), take("slash_4", .12, .62)], dict(loud=-15.5, drive=1.4)
+
+
+def slam():
+    return [mix(1.5, (take("slam_1", .15), 0, 1), (take("clang_2"), 0, .12)), mix(1.5, (take("slam_2"), 0, 1), (take("clang_1"), 0, .12))], HIT
+
+
+def clang():
+    return [mix(1, (take("clang_%d" % i), 0, 1), (take("slam_2", 0, .3), 0, .25)) for i in (1, 2)], dict(loud=-13.5, drive=1.4)
+
+
+def throw():
+    return [take("throw_1", .28), take("throw_2", .05, .62)], dict(loud=-14, drive=1.4)
+
+
+def thunder():
+    return [take("thunder_1", .02), take("thunder_2", .02)], dict(loud=-9.5, drive=1.8)
+
+
+def awaken():
+    return [mix(2.5, (take("awaken_1", .05), 0, 1), (take("glint_1", .2), .1, .25), (take("beam_1", 0, 1.6), .1, .3))], HIT
+
+
+def save(name, x):
+    fade = min(int(.05 * SR), len(x) // 6)
+    x[:60] *= np.linspace(0, 1, 60)
+    x[-fade:] *= np.linspace(1, 0, fade)
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "f32le", "-ar", str(SR), "-ac", "1", "-i", "-", "-c:a", "libvorbis", "-q:a", "5",
+                    "-map_metadata", "-1", "-fflags", "+bitexact", os.path.join(OUT, name + ".ogg")], input=x.astype("<f4").tobytes(), check=True)
+
+
+ALL = (blast, big_blast, cataclysm, omen, implode, whitehole, swallow, pulse, glint, rift, blade, kick, palm, lock, warp, breath, snap, charge, zap, gather, beam,
+       slash, slam, clang, throw, thunder, awaken)
+if __name__ == "__main__":
+    os.makedirs(OUT, exist_ok=True)
+    listing = {}
+    for f in ALL:
+        name = f.__name__
+        if len(sys.argv) < 2 or name in sys.argv[1:]:
+            for old in glob.glob(os.path.join(OUT, name + ".ogg")) + glob.glob(os.path.join(OUT, name + "[0-9].ogg")):
+                os.remove(old)
+            versions, how = f()
+            for i, x in enumerate(versions):
+                save(name + (str(i + 1) if len(versions) > 1 else ""), master(x, **how))
+        files = sorted(os.path.basename(p)[:-4] for p in glob.glob(os.path.join(OUT, name + ".ogg")) + glob.glob(os.path.join(OUT, name + "[0-9].ogg")))
+        listing[name] = {"subtitle": "subtitles.creepia." + name, "sounds": ["creepia:" + n for n in files]}
+    with open(os.path.join(ASSETS, "sounds.json"), "w") as out:
+        json.dump(listing, out, indent=2)
+        out.write("\n")

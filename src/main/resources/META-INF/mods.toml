@@ -12,8 +12,10 @@ logoBlur=false
 description='''
 A creeper who took the shape of a girl. Two forms, one sword, and a lot of explosions.
 And what becomes of her when lightning strikes: two swords, and hardly anything ever hits her.
-二つの形態を持つクリーパーの少女「クリーピア」。手を出さなければ、何もしてこない。
+And the Singularity: silver hair, hands in her pockets, and a black hole at her back.
+二つの形態を持つクリーパーの少女「Creepia」。手を出さなければ、何もしてこない。
 雷に打たれて帯電した「Creepia (Electrification)」には、攻撃がほとんど当たらない。
+背後にブラックホールを従える「Creepia (Singularity)」は、近くの敵を感知して自分から近づいてくる。
 '''
 
 [[dependencies.${mod_id}]]

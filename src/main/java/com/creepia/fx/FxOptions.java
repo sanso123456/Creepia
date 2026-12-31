@@ -11,9 +11,13 @@ import net.minecraftforge.registries.ForgeRegistries;
 
 import java.util.Locale;
 
-public record FxOptions(ParticleType<FxOptions> type, float size, float yaw, float roll, int life, boolean charged) implements ParticleOptions {
+public record FxOptions(ParticleType<FxOptions> type, float size, float yaw, float roll, int life, Tint tint) implements ParticleOptions {
     public FxOptions(ParticleType<FxOptions> type, float size, float yaw, float roll, int life) {
-        this(type, size, yaw, roll, life, false);
+        this(type, size, yaw, roll, life, Tint.FIRE);
+    }
+
+    public boolean charged() {
+        return tint != Tint.FIRE;
     }
 
     @Override
@@ -27,12 +31,12 @@ public record FxOptions(ParticleType<FxOptions> type, float size, float yaw, flo
         buf.writeFloat(yaw);
         buf.writeFloat(roll);
         buf.writeVarInt(life);
-        buf.writeBoolean(charged);
+        buf.writeByte(tint.ordinal());
     }
 
     @Override
     public String writeToString() {
-        return String.format(Locale.ROOT, "%s %.2f %.1f %.1f %d %d", ForgeRegistries.PARTICLE_TYPES.getKey(type), size, yaw, roll, life, charged ? 1 : 0);
+        return String.format(Locale.ROOT, "%s %.2f %.1f %.1f %d %d", ForgeRegistries.PARTICLE_TYPES.getKey(type), size, yaw, roll, life, tint.ordinal());
     }
 
     public static final class Type extends ParticleType<FxOptions> {
@@ -41,8 +45,8 @@ public record FxOptions(ParticleType<FxOptions> type, float size, float yaw, flo
                 Codec.FLOAT.optionalFieldOf("yaw", 0F).forGetter(FxOptions::yaw),
                 Codec.FLOAT.optionalFieldOf("roll", 0F).forGetter(FxOptions::roll),
                 Codec.INT.optionalFieldOf("life", 0).forGetter(FxOptions::life),
-                Codec.BOOL.optionalFieldOf("charged", false).forGetter(FxOptions::charged)
-        ).apply(i, (size, yaw, roll, life, charged) -> new FxOptions(this, size, yaw, roll, life, charged)));
+                Codec.INT.optionalFieldOf("tint", 0).forGetter(o -> o.tint.ordinal())
+        ).apply(i, (size, yaw, roll, life, tint) -> new FxOptions(this, size, yaw, roll, life, Tint.byId(tint))));
 
         public Type() {
             super(true, new Reader());
@@ -63,12 +67,12 @@ public record FxOptions(ParticleType<FxOptions> type, float size, float yaw, flo
                 in.expect(' ');
                 v[i] = in.readFloat();
             }
-            return new FxOptions(type, v[0], v[1], v[2], (int) v[3], v[4] != 0);
+            return new FxOptions(type, v[0], v[1], v[2], (int) v[3], Tint.byId((int) v[4]));
         }
 
         @Override
         public FxOptions fromNetwork(ParticleType<FxOptions> type, FriendlyByteBuf buf) {
-            return new FxOptions(type, buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readVarInt(), buf.readBoolean());
+            return new FxOptions(type, buf.readFloat(), buf.readFloat(), buf.readFloat(), buf.readVarInt(), Tint.byId(buf.readByte()));
         }
     }
 }

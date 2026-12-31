@@ -63,6 +63,14 @@ public final class DevTest {
     }
 
     @SubscribeEvent
+    public static void onDeath(net.minecraftforge.event.entity.living.LivingDeathEvent event) {
+        if (event.getEntity().getTags().contains("creepia_undying")) {
+            event.getEntity().setHealth(event.getEntity().getMaxHealth());
+            event.setCanceled(true);
+        }
+    }
+
+    @SubscribeEvent
     public static void onHurt(net.minecraftforge.event.entity.living.LivingHurtEvent event) {
         if (event.getEntity().getTags().contains("creepia_cap")) {
             event.setAmount(Math.min(1, event.getAmount()));
@@ -92,6 +100,10 @@ public final class DevTest {
 
     @SubscribeEvent
     public static void onTick(TickEvent.ClientTickEvent event) {
+        if (GAME.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen) {
+            GAME.options.onboardAccessibility = false;
+            GAME.setScreen(new TitleScreen());
+        }
         if (event.phase == TickEvent.Phase.END && !started && GAME.screen instanceof TitleScreen && GAME.getOverlay() == null) {
             started = true;
             GAME.options.pauseOnLostFocus = false;

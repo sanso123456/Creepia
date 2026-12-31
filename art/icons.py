@@ -129,15 +129,28 @@ def boss_sheet(bake, volt, P1, P2, DEEP, expr):
     return s
 
 
-def egg(bake, P1, expr):
-    return head(bake, expr("neutral", P1), 5, (64, 64), -3.0)
-
-
-def electrified_egg(volt, DEEP, expr, frames=8):
-    s = Image.new("RGBA", (64, 64 * frames))
+def holes(frames=8, n=64):
+    y, x = np.mgrid[0:n, 0:n] + .5 - n / 2
+    x, y = x / (n / 2), y / (n / 2)
+    sheet = np.zeros((n, n * frames, 4), np.uint8)
+    pal = np.array([(20, 6, 40), (58, 16, 120), (112, 38, 208), (168, 84, 255), (222, 170, 255), (255, 246, 255)])
     for f in range(frames):
-        s.paste(electrified_head(volt, expr("fierce", DEEP), 4.75, (64, 64), -3.4, f), (0, 64 * f))
-    return s
+        turn = 2 * np.pi * f / frames
+        r, a = np.hypot(x, y), np.arctan2(y, x)
+        core = .36
+        halo = np.clip(1 - np.abs(r - .43) / .10, 0, 1) * 1.05
+        dx, dy = x * np.cos(.28) + y * np.sin(.28), (-x * np.sin(.28) + y * np.cos(.28)) / .26
+        dr, da = np.hypot(dx, dy), np.arctan2(dy, dx)
+        arms = .62 + .38 * np.sin(da * 2 + dr * 9 - turn * 2)
+        disc = np.clip((dr - .50) / .12, 0, 1) * np.clip((1.0 - dr) / .40, 0, 1) * arms * 1.15
+        swirl = np.clip((.98 - r) / .55, 0, 1) ** 1.5 * np.clip(np.sin(a * 3 + r * 8 - turn * 3), 0, 1) * .42 * (r > core)
+        inside = r < core
+        v = np.where(inside, np.where(dy > 0, disc, 0), np.maximum.reduce([halo, disc, swirl]))
+        k = np.round(np.clip(v, 0, 1) * 5).astype(int)
+        im = sheet[:, f * n:(f + 1) * n]
+        im[..., :3] = np.where((inside & (k == 0))[..., None], np.array((4, 1, 10)), pal[k])
+        im[..., 3] = np.where(inside | (k > 0), 255, 0)
+    return Image.fromarray(sheet)
 
 
 def logo(bake, P1, P2, expr, pocket):
@@ -155,16 +168,12 @@ if __name__ == "__main__":
     v = electrified(b)
     W = Image.new("RGB", (1290, 1050), (120, 140, 160))
     x = 0
-    for im, k in ((boss_sheet(b, v, P1, P2, DEEP, expr), 4), (egg(b, P1, expr), 4)):
+    for im, k in ((boss_sheet(b, v, P1, P2, DEEP, expr), 4),):
         im = im.resize((im.width * k, im.height * k), Image.NEAREST)
         W.paste(im, (x, 0), im)
         x += im.width + 5
-    e = electrified_egg(v, DEEP, expr)
-    for f in range(8):
-        im = e.crop((0, 64 * f, 64, 64 * f + 64))
-        for size, y in ((128, 520), (32, 660), (16, 700)):
-            q = im.resize((size, size), Image.NEAREST)
-            W.paste(q, (f * 140, y), q)
+    q = holes()
+    W.paste(q.resize((1024, 128), Image.NEAREST), (0, 540), q.resize((1024, 128), Image.NEAREST))
     q = bars().resize((768, 384), Image.NEAREST)
     W.paste(q, (0, 730), q)
     W.save(OUT + "icons.png")

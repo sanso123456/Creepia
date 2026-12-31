@@ -1,19 +1,122 @@
 {
-  "parent": "minecraft:item/generated",
+  "parent": "builtin/entity",
+  "gui_light": "front",
   "textures": {
-    "layer0": "creepia:item/creepia_spawn_egg"
+    "particle": "minecraft:item/spawn_egg"
   },
   "display": {
+    "gui": {
+      "rotation": [
+        18,
+        208,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "ground": {
+      "rotation": [
+        0,
+        0,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.6,
+        0.6,
+        0.6
+      ]
+    },
+    "fixed": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        0,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "head": {
+      "rotation": [
+        0,
+        180,
+        0
+      ],
+      "translation": [
+        0,
+        13,
+        0
+      ],
+      "scale": [
+        1,
+        1,
+        1
+      ]
+    },
+    "thirdperson_righthand": {
+      "rotation": [
+        45,
+        205,
+        0
+      ],
+      "translation": [
+        0,
+        3,
+        0
+      ],
+      "scale": [
+        0.55,
+        0.55,
+        0.55
+      ]
+    },
     "firstperson_righthand": {
       "rotation": [
         0,
-        -90,
-        25
+        150,
+        0
       ],
       "translation": [
-        1.13,
-        5.6,
-        1.13
+        0,
+        4,
+        0
+      ],
+      "scale": [
+        0.42,
+        0.42,
+        0.42
+      ]
+    },
+    "firstperson_lefthand": {
+      "rotation": [
+        0,
+        210,
+        0
+      ],
+      "translation": [
+        0,
+        4,
+        0
       ],
       "scale": [
         0.42,

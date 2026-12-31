@@ -2,6 +2,7 @@ package com.creepia.client.particle;
 
 import com.creepia.CreepiaRegistry;
 import com.creepia.fx.FxOptions;
+import com.creepia.fx.Tint;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import net.minecraft.client.Camera;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -11,7 +12,8 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.Vec3;
 
 final class Sprites {
-    private static final int[] SKIN = {0x5FD14A, 0x7BE05C, 0x4CB04A, 0xB6F56A, 0x2F8A3A, 0xEAFFD0}, VOLT = {0x4FC3FF, 0x8CE8FF, 0x2F8CFF, 0xC8F6FF, 0x1E5FD0, 0xFFFFFF};
+    private static final int[] SKIN = {0x5FD14A, 0x7BE05C, 0x4CB04A, 0xB6F56A, 0x2F8A3A, 0xEAFFD0}, VOLT = {0x4FC3FF, 0x8CE8FF, 0x2F8CFF, 0xC8F6FF, 0x1E5FD0, 0xFFFFFF},
+            VOID = {0x9A46FF, 0xC98CFF, 0x6A22D8, 0xEBCBFF, 0x3A1080, 0xFFFFFF};
 
     private Sprites() {
     }
@@ -20,7 +22,7 @@ final class Sprites {
         private static final int FRAMES = 12, VARIANTS = 3;
         private final SpriteSet frames;
         private final float size;
-        private final int variant = random.nextInt(VARIANTS) + (options.charged() ? VARIANTS : 0);
+        private final int variant = random.nextInt(VARIANTS) + options.tint().ordinal() * VARIANTS;
 
         Puff(ClientLevel level, double x, double y, double z, FxOptions options, SpriteSet frames, float size, int life) {
             super(level, x, y, z, options, life);
@@ -41,7 +43,7 @@ final class Sprites {
 
         private void show() {
             int frame = Math.min(FRAMES - 1, age * FRAMES / lifetime);
-            setSprite(frames.get(variant * FRAMES + frame, 2 * VARIANTS * FRAMES - 1));
+            setSprite(frames.get(variant * FRAMES + frame, 3 * VARIANTS * FRAMES - 1));
         }
 
         @Override
@@ -82,7 +84,11 @@ final class Sprites {
                 float near = 1 - (float) Math.min(0.8, options.size() / Math.max(0.01, at.length()));
                 Vec3 shown = at.scale(near);
                 float r = getQuadSize(partial) * near;
-                setColor(0.42F * a, 0.78F * a, a);
+                if (options.tint() == Tint.VOID) {
+                    setColor(0.62F * a, 0.26F * a, a);
+                } else {
+                    setColor(0.42F * a, 0.78F * a, a);
+                }
                 Vec3 left = new Vec3(camera.getLeftVector()).scale(r), up = new Vec3(camera.getUpVector()).scale(r);
                 corner(out, shown.add(left).subtract(up), 0, 1, 1);
                 corner(out, shown.add(left).add(up), 0, 0, 1);
@@ -107,7 +113,7 @@ final class Sprites {
             boolean face = random.nextInt(7) == 0;
             setSprite(sprites.get(face ? 1 : 0, 1));
             int i = random.nextInt(SKIN.length);
-            color(face ? 0x6FD858 : SKIN[i], face ? 0x9CEBFF : VOLT[i]);
+            color(face ? 0x6FD858 : SKIN[i], face ? 0x9CEBFF : VOLT[i], face ? 0xD49BFF : VOID[i]);
             quadSize = options.size() * (face ? 1.5F : 0.7F + random.nextFloat() * 0.7F);
             lifetime += random.nextInt(8);
             gravity = 0.7F;
@@ -148,7 +154,7 @@ final class Sprites {
         Streak(ClientLevel level, double x, double y, double z, FxOptions options) {
             super(level, x, y, z, options, 10);
             friction = 0.9F;
-            color(0x9CFF6A, 0x7FDCFF);
+            color(0x9CFF6A, 0x7FDCFF, 0xC27BFF);
         }
 
         @Override
@@ -164,7 +170,7 @@ final class Sprites {
         }
     }
 
-    static FxOptions plain(float size, boolean charged) {
-        return new FxOptions(CreepiaRegistry.BLAST.get(), size, 0, 0, 0, charged);
+    static FxOptions plain(float size, Tint tint) {
+        return new FxOptions(CreepiaRegistry.BLAST.get(), size, 0, 0, 0, tint);
     }
 }

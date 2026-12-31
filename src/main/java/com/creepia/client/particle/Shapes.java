@@ -29,9 +29,9 @@ final class Shapes {
         public void render(VertexConsumer out, Camera camera, float partial) {
             Vec3 at = local(camera, partial);
             float k = progress(partial), a = (1 - k) * (1 - k * 0.4F);
-            color(0x7BEA50, 0x3FB4FF);
+            color(0x7BEA50, 0x3FB4FF, 0x9A3CFF);
             disc(out, at, options.size() * easeOut(k), a);
-            color(0xF2FFD8, 0xE0FAFF);
+            color(0xF2FFD8, 0xE0FAFF, 0xF3DCFF);
             disc(out, at.add(0, 0.03, 0), options.size() * easeOut(k) * 0.95F, a * a * 0.8F);
         }
 
@@ -61,9 +61,9 @@ final class Shapes {
             float k = progress(partial), head = easeOut(k * 2.2F), tail = Mth.clamp((k - 0.2F) / 0.8F, 0, 1);
             tail *= tail;
             float a = (1 - k * k) * (options.charged() ? Mth.clamp((head - tail) * 2.2F - 0.4F, 0, 1) : 1);
-            color(0x4CE02E, 0x2A8CFF);
+            color(0x4CE02E, 0x2A8CFF, 0x7A22F0);
             arc(out, at, tail, head, 0.42F, 1, a);
-            color(0xF4FFE0, 0xE8FCFF);
+            color(0xF4FFE0, 0xE8FCFF, 0xF6E6FF);
             arc(out, at, tail + (head - tail) * 0.25F, head, 0.74F, 0.985F, a);
         }
 
@@ -94,10 +94,10 @@ final class Shapes {
         public void render(VertexConsumer out, Camera camera, float partial) {
             Vec3 at = local(camera, partial), ahead = Vec3.directionFromRotation(0, options.yaw());
             float k = progress(partial), half = options.size() / 2 * (0.25F + 0.75F * easeOut(k * 2.5F)), a = 1 - k * k * k;
-            color(0x52E836, 0x2F9BFF);
+            color(0x52E836, 0x2F9BFF, 0x8A30FF);
             square(out, at, ahead, half * 1.12F, a);
             square(out, at.subtract(ahead.scale(0.35)), ahead, half * 0.98F, a * 0.5F);
-            color(0xF4FFE0, 0xE8FCFF);
+            color(0xF4FFE0, 0xE8FCFF, 0xF6E6FF);
             square(out, at.add(ahead.scale(0.02)), ahead, half * 0.86F, a);
         }
 
@@ -162,7 +162,11 @@ final class Shapes {
             Vec3 eye = camera.getPosition();
             float t = age + partial, reach = t / growTicks * options.size(), a = Mth.clamp((lifetime - t) / 7, 0, 1);
             float pulse = 0.82F + 0.18F * Mth.sin(t * (0.35F + progress(partial) * 0.5F));
-            setColor(pulse, options.charged() ? (1 + pulse) / 2 : 1, options.charged() ? 1 : pulse);
+            switch (options.tint()) {
+                case FIRE -> setColor(pulse, 1, pulse);
+                case VOLT -> setColor(pulse, (1 + pulse) / 2, 1);
+                case VOID -> setColor((1 + pulse) / 2, pulse, 1);
+            }
             for (Piece p : pieces) {
                 if (p.distance < reach) {
                     float u0 = p.flip ? 1 : 0;
@@ -232,10 +236,10 @@ final class Shapes {
         public void render(VertexConsumer out, Camera camera, float partial) {
             Vec3 at = local(camera, partial);
             float k = progress(partial), a = 1 - k * k, w = options.size() * (1 - 0.6F * k);
-            color(0x4CE02E, 0x2A8CFF);
+            color(0x4CE02E, 0x2A8CFF, 0x7A22F0);
             ribbon(out, at, points, w * 1.9F, a * 0.8F);
             branches.forEach(b -> ribbon(out, at, b, w, a * 0.7F));
-            color(0xF4FFE0, 0xD8F8FF);
+            color(0xF4FFE0, 0xD8F8FF, 0xF0D8FF);
             ribbon(out, at, points, w, a);
             branches.forEach(b -> ribbon(out, at, b, w * 0.5F, a));
         }

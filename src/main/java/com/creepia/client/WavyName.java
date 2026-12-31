@@ -66,7 +66,7 @@ public record WavyName(String text, CreepiaSpawnEggItem egg) implements ClientTo
             String letter = Character.toString(letters[i]);
             int color = egg.color(i / (float) Math.max(1, letters.length - 1)) | alpha << 24;
             float jump = 0;
-            if (egg.charged) {
+            if (egg.look != CreepiaSpawnEggItem.Look.FIRE) {
                 float spark = time * 3.2F % (letters.length + 14) - i;
                 if (spark > 0 && spark < 3 || twitches(i, time)) {
                     color |= 0xFFFFFF;

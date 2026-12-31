@@ -16,6 +16,9 @@ sourceSets {
         compileClasspath += main.output
         runtimeClasspath += main.output
     }
+    versustest {
+        compileClasspath += main.output
+    }
 }
 
 configurations {
@@ -23,6 +26,7 @@ configurations {
     devtestCompileOnly.extendsFrom compileOnly
     devtestRuntimeOnly.extendsFrom runtimeOnly
     devtestImplementation.extendsFrom minecraft
+    versustestImplementation.extendsFrom minecraft
 }
 
 minecraft {
@@ -84,6 +88,17 @@ tasks.named('jar', Jar).configure {
         ])
     }
     finalizedBy 'reobfJar'
+}
+
+tasks.register('versustestJar', Jar) {
+    from sourceSets.versustest.output
+    archiveFileName = 'versustest.jar'
+    finalizedBy 'reobfVersustestJar'
+}
+reobf {
+    versustestJar {
+        libraries.from(sourceSets.versustest.compileClasspath)
+    }
 }
 
 tasks.withType(JavaCompile).configureEach {

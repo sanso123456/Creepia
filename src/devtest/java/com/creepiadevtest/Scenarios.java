@@ -4,6 +4,7 @@ import com.creepia.CreepiaRegistry;
 import com.creepia.entity.CreepiaAction;
 import com.creepia.entity.CreepiaEntity;
 import com.creepia.entity.ElectrifiedCreepia;
+import com.creepia.entity.SingularityCreepia;
 import com.creepia.entity.CreepiaEntity.Form;
 import net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen;
 import net.minecraft.server.level.ServerLevel;
@@ -525,6 +526,7 @@ mouse((s.getGuiLeft() + 17) * scale, (s.getGuiTop() + 121) * scale);
         check(toll(plain, 15) == 15, "nothing: 15");
         check(toll(plain, 15) == 15 && toll(plain, 7) == 7, "straight after another hit: 15, 7");
         doServer(() -> {
+            forget(plain);
             plain.setHealth(100);
             net.minecraft.world.item.Item[] armour = {net.minecraft.world.item.Items.NETHERITE_HELMET, net.minecraft.world.item.Items.NETHERITE_CHESTPLATE,
                     net.minecraft.world.item.Items.NETHERITE_LEGGINGS, net.minecraft.world.item.Items.NETHERITE_BOOTS};
@@ -549,6 +551,7 @@ mouse((s.getGuiLeft() + 17) * scale, (s.getGuiTop() + 121) * scale);
             plain.setInvulnerable(false);
             plain.removeTag("creepia_cancel");
             plain.addTag("creepia_cap");
+            forget(plain);
             plain.setHealth(100);
         });
         check(toll(plain, 30) == 30, "a cap of 1 by a damage event");
@@ -926,7 +929,7 @@ mouse((s.getGuiLeft() + 17) * scale, (s.getGuiTop() + 121) * scale);
         check(count.size() > 4, "uses different moves");
     }
 
-    private static final class Rock extends net.minecraft.world.entity.monster.Husk {
+    private static class Rock extends net.minecraft.world.entity.monster.Husk {
         private static final float HEALTH = 4_000_000;
 
         Rock(ServerLevel level) {
@@ -953,6 +956,7 @@ mouse((s.getGuiLeft() + 17) * scale, (s.getGuiTop() + 121) * scale);
             e.setSilent(true);
             e.moveTo(STAGE.x + x, STAGE.y, STAGE.z + z, 180, 0);
             e.setYHeadRot(180);
+            e.yBodyRot = 180;
             e.setHealth(Rock.HEALTH);
             level().addFreshEntity(e);
             return e;
@@ -1525,5 +1529,737 @@ mouse((s.getGuiLeft() + 17) * scale, (s.getGuiTop() + 121) * scale);
         log("moves: " + count + ", first ultimate after " + first / 20F + " s, damage dealt: " + foe.lost());
         log(String.format("server tick %.1f ms on average, %.1f at worst; %d frames per second with a software renderer", sum / samples, slowest, frames / Math.max(1, samples)));
         check(count.keySet().containsAll(List.of(CreepiaAction.FLURRY, CreepiaAction.GREAT_SWORD, CreepiaAction.GROUND_WAVE, CreepiaAction.EXECUTION, CreepiaAction.OVERLOAD)), "uses all of her moves");
+    }
+
+    private static final class Boulder extends Rock {
+        private static final float HEALTH = 1_600_000_000;
+
+        Boulder(ServerLevel level) {
+            super(level);
+        }
+
+        @Override
+        public double getAttributeValue(net.minecraft.world.entity.ai.attributes.Attribute attribute) {
+            return attribute == net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH ? HEALTH : super.getAttributeValue(attribute);
+        }
+
+        @Override
+        float lost() {
+            return HEALTH - getHealth();
+        }
+    }
+
+    private static Boulder boulder(double x, double z) {
+        return onServer(() -> {
+            Boulder e = new Boulder(level());
+            e.goalSelector.removeAllGoals(g -> true);
+            e.targetSelector.removeAllGoals(g -> true);
+            e.setPersistenceRequired();
+            e.setSilent(true);
+            e.moveTo(STAGE.x + x, STAGE.y, STAGE.z + z, 180, 0);
+            e.setYHeadRot(180);
+            e.yBodyRot = 180;
+            e.setHealth(Boulder.HEALTH);
+            level().addFreshEntity(e);
+            return e;
+        });
+    }
+
+    private static SingularityCreepia singular(double x, double z) {
+        return spawn(CreepiaRegistry.CREEPIA_SINGULARITY.get(), x, z, 0);
+    }
+
+    private static SingularityCreepia playSingular(String name, CreepiaAction action, double preyZ, int... times) {
+        clear();
+        SingularityCreepia she = singular(0, 0);
+        LivingEntity prey = boulder(0, preyZ);
+        ticks(12);
+        act(she, action, prey);
+        until(() -> twin(she) != null && twin(she).action() == action, 40);
+        for (int t : times) {
+            until(() -> twin(she) == null || twin(she).action() != action || twin(she).actionTime(0) >= t, 200);
+            shoot(name + "_" + String.format("%03d", t));
+        }
+        return she;
+    }
+
+    static void sgportrait() {
+        stage();
+        SingularityCreepia she = singular(0, 0);
+        camera(1.5, 2, 11, 0, 2.4, -1);
+        ticks(24);
+        shoot("sg_asleep");
+        LivingEntity far = boulder(0, 7);
+        doServer(() -> she.hurt(level().damageSources().mobAttack(far), 5));
+        for (int t : new int[]{6, 12, 14, 20, 26, 31}) {
+            until(() -> twin(she).devourTime(0) >= t, 100);
+            shoot("sg_devour_" + String.format("%02d", t));
+        }
+        clear();
+        SingularityCreepia awake = singular(0, 0);
+        LivingEntity foe = boulder(0.5, 5.2);
+        doServer(() -> awake.hurt(level().damageSources().mobAttack(foe), 5));
+        ticks(60);
+        String[] names = {"front", "side", "back", "face"};
+        double[][] eyes = {{0, 1.8, 9}, {9, 3, 5}, {-7, 4, -13}, {0.3, 1.5, 1.7}};
+        for (int i = 0; i < names.length; i++) {
+            double x = awake.getX() - STAGE.x, y = awake.getY() - STAGE.y, z = awake.getZ() - STAGE.z;
+            float turn = awake.getYRot() * net.minecraft.util.Mth.DEG_TO_RAD;
+            net.minecraft.world.phys.Vec3 e = new net.minecraft.world.phys.Vec3(eyes[i][0], eyes[i][1], eyes[i][2]).yRot(-turn);
+            camera(x + e.x, y + e.y, z + e.z, x, y + (i == 3 ? 1.4 : 2), z);
+            ticks(4);
+            shoot("sg_" + names[i]);
+        }
+    }
+
+    static void sghud() {
+        stage();
+        GAME.options.hideGui = false;
+        doServer(() -> player().setGameMode(GameType.CREATIVE));
+        camera(0, 1.62, 11, 0, 2, 0);
+        doServer(() -> {
+            player().getInventory().setItem(0, new ItemStack(CreepiaRegistry.SPAWN_EGG.get()));
+            player().getInventory().setItem(1, new ItemStack(CreepiaRegistry.ELECTRIFICATION_SPAWN_EGG.get()));
+            player().getInventory().setItem(2, new ItemStack(CreepiaRegistry.SINGULARITY_SPAWN_EGG.get()));
+            player().getInventory().selected = 0;
+        });
+        SingularityCreepia she = singular(0, 0);
+        for (int i = 0; i < 3; i++) {
+            int slot = i;
+            GAME.execute(() -> GAME.player.getInventory().selected = slot);
+            ticks(12);
+            shoot("sghud_hand_" + i);
+        }
+        doServer(() -> set(she, 1_300_000_000D));
+        ticks(6);
+        shoot("sghud_hurt");
+        ticks(10);
+        shoot("sghud_hurt2");
+        clear();
+        for (int i = 0; i < 3; i++) {
+            ItemStack egg = player().getInventory().getItem(i).copy();
+            double x = i - 1;
+            doServer(() -> {
+                net.minecraft.world.entity.item.ItemEntity item = new net.minecraft.world.entity.item.ItemEntity(level(), STAGE.x + x, STAGE.y + 0.5, STAGE.z + 3, egg, 0, 0, 0);
+                item.setNeverPickUp();
+                level().addFreshEntity(item);
+            });
+        }
+        camera(0, 1.2, 5, 0, 0.4, 3);
+        ticks(8);
+        shoot("sghud_ground");
+        GAME.execute(() -> GAME.options.setCameraType(net.minecraft.client.CameraType.THIRD_PERSON_FRONT));
+        ticks(8);
+        shoot("sghud_third");
+        GAME.execute(() -> GAME.options.setCameraType(net.minecraft.client.CameraType.FIRST_PERSON));
+        GAME.execute(() -> GAME.setScreen(new CreativeModeInventoryScreen(GAME.player, GAME.player.connection.enabledFeatures(), false)));
+        ticks(6);
+        GAME.execute(() -> {
+            double scale = GAME.getWindow().getGuiScale();
+            net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> s = (net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?>) GAME.screen;
+            mouse((s.getGuiLeft() + 17 + 36) * scale, (s.getGuiTop() + 121) * scale);
+        });
+        ticks(10);
+        shoot("sghud_tooltip");
+        GAME.execute(() -> GAME.setScreen(null));
+    }
+
+    private static void set(SingularityCreepia she, double life) {
+        try {
+            field(SingularityCreepia.class, "life").setDouble(she, life);
+            java.lang.reflect.Method publish = SingularityCreepia.class.getDeclaredMethod("publish");
+            publish.setAccessible(true);
+            publish.invoke(she);
+        } catch (ReflectiveOperationException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
+    static void sgmoves() {
+        stage();
+        camera(5.5, 2.8, 5.5, 0, 1.2, 1.5);
+        playSingular("sg_palm", CreepiaAction.PALM, 3, 14, 21, 28, 31, 36, 40);
+        camera(22, 11, 18, 0, 1.5, 0);
+        playSingular("sg_nova", CreepiaAction.NOVA, 8, 16, 23, 27, 32);
+        camera(6, 2.8, 2, 0, 1.1, 3);
+        playSingular("sg_kick", CreepiaAction.KICK, 3, 4, 9, 13, 24, 32, 38, 42);
+    }
+
+    static void sgrift() {
+        stage();
+        camera(11, 3.5, 3, 0, 1.6, 5);
+        playSingular("sg_rift", CreepiaAction.RIFT, 4, 8, 11, 40, 66, 110, 182, 189, 196, 204, 208);
+    }
+
+    static void sgcollapse() {
+        stage();
+        camera(4, 2, 12, 0, 1.4, 0);
+        playSingular("sg_collapse", CreepiaAction.COLLAPSE, 6, 10, 14, 18, 24, 34, 46, 60, 72, 84, 98, 112, 126, 140, 152, 158, 164, 172, 184, 194, 204, 214, 224, 227, 236, 248, 258, 260, 262, 265, 270, 278, 290, 304, 312);
+    }
+
+    static void sgplain() throws Exception {
+        java.lang.reflect.Field shades = Class.forName("com.creepia.client.render.Shades").getDeclaredField("SHADES");
+        shades.setAccessible(true);
+        Object kept = shades.get(null);
+        net.minecraft.client.Minecraft.getInstance().submit(() -> ((java.util.Map<?, ?>) kept).clear()).join();
+        stage();
+        camera(4, 2, 12, 0, 1.4, 0);
+        singular(0, 0);
+        ticks(20);
+        shoot("plain_back");
+        playSingular("plain", CreepiaAction.COLLAPSE, 8, 15, 60, 110, 180, 240, 265, 312);
+    }
+
+    static void sgdeath() {
+        stage();
+        camera(5, 2.4, 6, 0, 1.4, 0);
+        clear();
+        SingularityCreepia she = singular(0, 0);
+        rock(-4, 4);
+        ticks(10);
+        doServer(she::kill);
+        until(() -> twin(she) != null && twin(she).action() == CreepiaAction.DEATH, 60);
+        for (int t : new int[]{5, 14, 26, 40, 54, 70}) {
+            until(() -> twin(she) == null || twin(she).actionTime(0) >= t, 200);
+            shoot("sg_death_" + String.format("%03d", t));
+        }
+        camera(38, 12, 38, 0, 9, 0);
+        for (int t : new int[]{80, 88, 105, 118, 122, 128, 136, 150}) {
+            until(() -> twin(she) == null || twin(she).actionTime(0) >= t, 200);
+            shoot("sg_death_" + String.format("%03d", t));
+        }
+    }
+
+    private static void share(CreepiaAction action, double z, int length, float share) {
+        clear();
+        SingularityCreepia she = singular(0, 0);
+        Rock foe = rock(0, z);
+        doServer(() -> foe.addTag("creepia_cancel"));
+        ticks(5);
+        act(she, action, foe);
+        ticks(length);
+        check(Math.abs(foe.lost() - share * 4_000_000) < 2, action + " from " + z + " blocks takes " + foe.lost() / 40_000 + " % of the maximum health");
+    }
+
+    static void sgnumbers() {
+        stage();
+        SingularityCreepia she = singular(0, 0);
+        check(she.getMaxHealth() == 2147483647F && she.getHealth() == 2147483647F && she.life() == 2147483647D, "2147483647 health: " + she.life());
+        for (double z : new double[]{2, 9}) {
+            share(CreepiaAction.PALM, z, 45, 0.1F);
+            share(CreepiaAction.NOVA, z + 6, 45, 0.3F);
+            share(CreepiaAction.KICK, z, 48, 0.5F);
+            share(CreepiaAction.RIFT, z, 212, 0.5F);
+        }
+    }
+
+    private static double took(SingularityCreepia she, Runnable attack) {
+        return onServer(() -> {
+            double before = she.life();
+            she.invulnerableTime = 0;
+            attack.run();
+            return before - she.life();
+        });
+    }
+
+    static void sglife() {
+        stage();
+        SingularityCreepia she = singular(0, 0);
+        ticks(5);
+        net.minecraft.world.damagesource.DamageSources by = level().damageSources();
+        check(took(she, () -> she.hurt(by.generic(), 7)) == 7, "a small blow counts exactly");
+        check(took(she, () -> she.hurt(by.generic(), 32767)) == 32767, "32767 is taken in full");
+        check(took(she, () -> she.hurt(by.generic(), 5_000_000)) == 32767, "more than that is not");
+        check(took(she, () -> she.hurt(by.generic(), Float.MAX_VALUE)) == 32767, "not even the greatest number there is");
+        check(took(she, () -> she.setHealth(0)) == 32767, "health set to 0 directly is a blow like any other");
+        check(took(she, () -> she.die(by.generic())) == 32767 && she.isAlive(), "die() called directly as well");
+        double before = she.life();
+        doServer(() -> she.getEntityData().set(LivingEntity.DATA_HEALTH_ID, 1F));
+        ticks(3);
+        check(before - she.life() == 32767 && she.isAlive(), "health written into the synchronised data: " + (before - she.life()));
+        double now = she.life();
+        SingularityCreepia copy = onServer(() -> {
+            net.minecraft.nbt.CompoundTag tag = she.saveWithoutId(new net.minecraft.nbt.CompoundTag());
+            SingularityCreepia other = CreepiaRegistry.CREEPIA_SINGULARITY.get().create(level());
+            other.load(tag);
+            return other;
+        });
+        check(copy.life() == now, "saved and loaded: " + copy.life());
+        clear();
+        SingularityCreepia her = singular(0, 0);
+        Boulder foe = boulder(0, 6), watcher = boulder(5, -5);
+        doServer(() -> foe.addTag("creepia_cancel"));
+        ticks(5);
+        doServer(() -> her.hurt(by.mobAttack(foe), 3));
+        ticks(20);
+        check(foe.lost() == 0, "nothing yet while she looks up");
+        ticks(9);
+        check(foe.distanceTo(her) < 6, "swallowed: " + foe.distanceTo(her));
+        check(foe.lost() == 16777216, "the hole takes " + (long) foe.lost());
+        check(watcher.lost() == 16777216, "also from somebody else nearby: " + (long) watcher.lost());
+        ticks(20);
+        check(foe.distanceTo(her) > 4 && foe.getBbHeight() > 1, "and spits them out: " + foe.distanceTo(her));
+        doServer(() -> her.kill());
+        check(her.isDeadOrDying(), "/kill still works");
+        clear();
+        SingularityCreepia alone = onServer(() -> {
+            SingularityCreepia e = CreepiaRegistry.CREEPIA_SINGULARITY.get().create(level());
+            e.moveTo(STAGE.x, STAGE.y + 6, STAGE.z, 0, 0);
+            level().addFreshEntity(e);
+            return e;
+        });
+        ticks(80);
+        check(alone.isAsleep() && alone.onGround(), "asleep on the ground");
+        doServer(() -> {
+            player().setGameMode(GameType.SURVIVAL);
+            player().getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+            player().setHealth(1000);
+        });
+        camera(0, 1.62, 13, 0, 1.4, 0);
+        ticks(12);
+        check(!alone.isAsleep() && alone.getTarget() == player(), "wakes up for a survivor");
+        double top = 0;
+        for (int i = 0; i < 20; i++) {
+            ticks(1);
+            if (alone.action() != CreepiaAction.IDLE) {
+                break;
+            }
+            top = Math.max(top, alone.position().distanceTo(new net.minecraft.world.phys.Vec3(alone.xo, alone.yo, alone.zo)));
+        }
+        check(top < 0.25 && !alone.onGround(), "floats, and slowly: " + top + " blocks a tick");
+        doServer(() -> player().setGameMode(GameType.SPECTATOR));
+        ticks(10);
+    }
+
+    static void sgbind() {
+        stage();
+        SingularityCreepia she = singular(0, 0);
+        net.minecraft.world.entity.monster.Zombie foe = onServer(() -> {
+            net.minecraft.world.entity.monster.Zombie e = EntityType.ZOMBIE.create(level());
+            e.moveTo(STAGE.x, STAGE.y, STAGE.z + 5, 180, 0);
+            e.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, new ItemStack(net.minecraft.world.item.Items.IRON_HELMET));
+            level().addFreshEntity(e);
+            return e;
+        });
+        act(she, CreepiaAction.RIFT, foe);
+        ticks(12);
+        net.minecraft.world.phys.Vec3 at = foe.position();
+        int age = foe.tickCount;
+        double most = 0;
+        for (int i = 0; i < 18; i++) {
+            doServer(() -> {
+                foe.removeAllEffects();
+                foe.setDeltaMovement(1, 1, 1);
+                foe.setPos(foe.getX() + 5, foe.getY(), foe.getZ());
+                foe.teleportTo(STAGE.x + 20, STAGE.y, STAGE.z);
+            });
+            ticks(10);
+            most = Math.max(most, foe.position().distanceTo(at));
+        }
+        check(most < 0.01 && foe.tickCount - age <= 2, "a zombie that teleports, cures and pushes itself stays: " + most + " blocks, " + (foe.tickCount - age) + " ticks of its own");
+        check(foe.hasEffect(CreepiaRegistry.BIND.get()), "still bound after 190 ticks");
+        ticks(14);
+        check(Math.abs(foe.getHealth() - 10) < 0.01, "the blade takes half: " + foe.getHealth());
+        int after = foe.tickCount;
+        ticks(10);
+        check(foe.tickCount > after + 5 && !foe.hasEffect(CreepiaRegistry.BIND.get()), "and it lives on afterwards");
+        clear();
+        SingularityCreepia it = singular(0, 0);
+        doServer(() -> {
+            player().setGameMode(GameType.SURVIVAL);
+            player().getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(1000);
+            player().setHealth(1000);
+        });
+        camera(0, 1.62, 5, 0, 1.4, 0);
+        ticks(5);
+        act(it, CreepiaAction.RIFT, player());
+        ticks(12);
+        net.minecraft.world.phys.Vec3 stand = player().position();
+        double far = 0;
+        double life = it.life();
+        for (int i = 0; i < 17; i++) {
+            GAME.execute(() -> {
+                GAME.options.keyUp.setDown(true);
+                GAME.options.keyJump.setDown(true);
+                GAME.player.setDeltaMovement(0.5, 0.4, 0.5);
+                GAME.player.removeEffect(CreepiaRegistry.BIND.get());
+                GAME.gameMode.attack(GAME.player, GAME.level.getEntity(it.getId()));
+            });
+            ticks(10);
+            far = Math.max(far, player().position().distanceTo(stand));
+        }
+        shoot("sg_bound_player");
+        check(far < 0.05, "a player who cheats does not move: " + far);
+        check(it.life() == life, "and does not hit her");
+        ticks(26);
+        check(Math.abs(player().getHealth() - 500) < 3, "half of the player's health: " + player().getHealth());
+        GAME.execute(() -> {
+            GAME.options.keyUp.setDown(false);
+            GAME.options.keyJump.setDown(false);
+        });
+        doServer(() -> player().setGameMode(GameType.SPECTATOR));
+        ticks(10);
+        doServer(() -> check(player().connection.connection.channel().pipeline().get("creepia_grip") == null, "the player's packets arrive again"));
+    }
+
+    private static net.minecraft.server.level.ServerPlayer mortal(GameType mode, double z) {
+        doServer(() -> {
+            player().setGameMode(mode);
+            player().setItemInHand(net.minecraft.world.InteractionHand.OFF_HAND, new ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING));
+            player().setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, new ItemStack(net.minecraft.world.item.Items.TOTEM_OF_UNDYING));
+        });
+        camera(0, 1.62, z, 0, 1.4, 0);
+        ticks(4);
+        return player();
+    }
+
+    static void sgend() {
+        stage();
+        for (boolean dies : new boolean[]{false, true}) {
+            String what = dies ? "her death" : "the ultimate";
+            clear();
+            SingularityCreepia she = singular(0, 0);
+            Boulder huge = boulder(0, 9), stubborn = boulder(30, 9);
+            doServer(() -> stubborn.addTag("creepia_cancel"));
+            doServer(() -> stubborn.addTag("creepia_undying"));
+            net.minecraft.server.level.ServerPlayer survivor = mortal(GameType.SURVIVAL, 12);
+            if (dies) {
+                doServer(she::kill);
+            } else {
+                act(she, CreepiaAction.COLLAPSE, huge);
+            }
+            ticks(dies ? 110 : 250);
+            check(survivor.isAlive() && huge.isAlive(), what + ": everybody is alive until the hole bursts");
+            ticks(40);
+            check(survivor.isDeadOrDying() || survivor != player(), what + ": a survivor with two totems is dead");
+            check(huge.isDeadOrDying() || huge.isRemoved(), what + ": somebody with 1600000000 health is dead");
+            ticks(30);
+            check(stubborn.isDeadOrDying() || stubborn.isRemoved(), what + ": somebody who cancels every attack and every death is gone");
+            ticks(30);
+            check(dies ? she.isRemoved() : she.isAlive() && !she.isInvisible(), what + ": afterwards she is " + (dies ? "gone" : "back"));
+            until(() -> player().isAlive() && GAME.screen == null, 100);
+        }
+        for (boolean fights : new boolean[]{true, false}) {
+            clear();
+            SingularityCreepia she = singular(0, 0);
+            net.minecraft.server.level.ServerPlayer watcher = mortal(GameType.CREATIVE, 12);
+            if (fights) {
+                doServer(() -> she.hurt(level().damageSources().playerAttack(player()), 1));
+                ticks(45);
+            }
+            doServer(she::kill);
+            ticks(150);
+            check((watcher.isDeadOrDying() || watcher != player()) == fights, "a player in creative mode who " + (fights ? "has struck her dies" : "only watches lives"));
+            until(() -> player().isAlive() && GAME.screen == null, 100);
+        }
+        doServer(() -> player().setGameMode(GameType.SPECTATOR));
+        ticks(5);
+    }
+
+    static void sgfight() {
+        stage();
+        camera(26, 14, 26, 0, 1.4, 0);
+        SingularityCreepia she = singular(0, 0);
+        Map<CreepiaAction, Integer> used = new TreeMap<>();
+        Boulder foe = boulder(0, 8);
+        doServer(() -> she.hurt(level().damageSources().mobAttack(foe), 100));
+        int key = 0;
+        for (int t = 0; t < 1500; t++) {
+            ticks(1);
+            if (she.actionKey() != key) {
+                key = she.actionKey();
+                used.merge(she.action(), 1, Integer::sum);
+            }
+            if (t % 200 == 0 && foe.isAlive()) {
+                doServer(() -> foe.setHealth(Boulder.HEALTH));
+                doServer(() -> she.hurt(level().damageSources().mobAttack(foe), 100));
+            }
+            if (!foe.isAlive()) {
+                break;
+            }
+        }
+        log("she used " + used);
+        check(used.containsKey(CreepiaAction.COLLAPSE), "the ultimate comes in time");
+        check(!foe.isAlive(), "and ends the fight");
+        ticks(80);
+        check(she.isAsleep() && she.isAlive() && !she.isInvisible(), "then she goes back to sleep");
+    }
+
+    private static class Fortress extends net.minecraft.world.entity.monster.Husk {
+        boolean built;
+
+        Fortress(ServerLevel level) {
+            super(EntityType.HUSK, level);
+            goalSelector.removeAllGoals(g -> true);
+            targetSelector.removeAllGoals(g -> true);
+            getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH).setBaseValue(100);
+            super.setHealth(100);
+            built = true;
+        }
+
+        @Override
+        protected boolean isSunBurnTick() {
+            return false;
+        }
+
+        @Override
+        public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+            return false;
+        }
+    }
+
+    private static final class Healer extends Fortress {
+        Healer(ServerLevel level) {
+            super(level);
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            setHealth(getMaxHealth());
+        }
+    }
+
+    private static final class SoftHealer extends Fortress {
+        SoftHealer(ServerLevel level) {
+            super(level);
+        }
+
+        @Override
+        public boolean hurt(net.minecraft.world.damagesource.DamageSource source, float amount) {
+            setHealth(getHealth() - amount);
+            return true;
+        }
+
+        @Override
+        public void tick() {
+            super.tick();
+            setHealth(getMaxHealth());
+        }
+    }
+
+    private static final class Hidden extends Fortress {
+        private double real = 100;
+
+        Hidden(ServerLevel level) {
+            super(level);
+        }
+
+        @Override
+        public float getHealth() {
+            return built ? (float) real : 100;
+        }
+
+        @Override
+        public void setHealth(float health) {
+        }
+    }
+
+    private static final class Counting extends Fortress {
+        private static final class Core {
+            int taken;
+        }
+
+        private final Core core = new Core();
+
+        Counting(ServerLevel level) {
+            super(level);
+        }
+
+        @Override
+        public float getHealth() {
+            return core == null ? 100 : 100 - core.taken;
+        }
+
+        @Override
+        public void setHealth(float health) {
+        }
+    }
+
+    private static final class Guarded extends Fortress {
+        Guarded(ServerLevel level) {
+            super(level);
+        }
+
+        @Override
+        public void setHealth(float health) {
+        }
+
+        @Override
+        public void onSyncedDataUpdated(net.minecraft.network.syncher.EntityDataAccessor<?> key) {
+            super.onSyncedDataUpdated(key);
+            if (built && key.equals(LivingEntity.DATA_HEALTH_ID) && getHealth() < 100) {
+                getEntityData().set(LivingEntity.DATA_HEALTH_ID, 100F);
+            }
+        }
+    }
+
+    private static class Constant extends Fortress {
+        Constant(ServerLevel level) {
+            super(level);
+        }
+
+        @Override
+        public float getHealth() {
+            return 100;
+        }
+
+        @Override
+        public boolean isDeadOrDying() {
+            return false;
+        }
+
+        @Override
+        public void die(net.minecraft.world.damagesource.DamageSource source) {
+        }
+
+        @Override
+        public void kill() {
+        }
+
+        @Override
+        public void remove(net.minecraft.world.entity.Entity.RemovalReason reason) {
+        }
+    }
+
+    private static final class Endless extends Fortress {
+        Endless(ServerLevel level) {
+            super(level);
+        }
+
+        @Override
+        public float getHealth() {
+            return Float.POSITIVE_INFINITY;
+        }
+    }
+
+    private static final class Ghost extends Fortress {
+        Ghost(ServerLevel level) {
+            super(level);
+        }
+
+        @Override
+        public boolean isAlive() {
+            return false;
+        }
+    }
+
+    private static final class Phoenix extends Constant {
+        Phoenix(ServerLevel level) {
+            super(level);
+        }
+
+        @Override
+        public void onRemovedFromWorld() {
+            super.onRemovedFromWorld();
+            ServerLevel level = (ServerLevel) level();
+            Phoenix next = new Phoenix(level);
+            next.setUUID(getUUID());
+            next.copyPosition(this);
+            returned = next;
+            level.getServer().tell(new net.minecraft.server.TickTask(level.getServer().getTickCount() + 1, () -> level.addFreshEntity(next)));
+        }
+    }
+
+    private static Phoenix returned;
+
+    private static List<Fortress> zoo(double radius) {
+        return onServer(() -> {
+            List<java.util.function.Function<ServerLevel, Fortress>> makers = List.of(Healer::new, SoftHealer::new, Hidden::new, Counting::new, Guarded::new, Constant::new,
+                    Endless::new, Ghost::new, Phoenix::new);
+            List<Fortress> list = new java.util.ArrayList<>();
+            for (int i = 0; i < makers.size(); i++) {
+                Fortress e = makers.get(i).apply(level());
+                double a = Math.PI * 2 * i / makers.size();
+                e.moveTo(STAGE.x + Math.cos(a) * radius, STAGE.y, STAGE.z + Math.sin(a) * radius, 0, 0);
+                level().addFreshEntity(e);
+                list.add(e);
+            }
+            return list;
+        });
+    }
+
+    private static void gather(List<Fortress> zoo) {
+        doServer(() -> {
+            for (int i = 0; i < zoo.size(); i++) {
+                zoo.get(i).teleportTo(STAGE.x + i - 4, STAGE.y, STAGE.z + 9);
+            }
+        });
+    }
+
+    private static String left(List<Fortress> zoo) {
+        return onServer(() -> zoo.stream().map(e -> e.getClass().getSimpleName() + (e.isRemoved() ? " gone" : " " + account(e))).toList().toString());
+    }
+
+    private static float account(LivingEntity e) {
+        try {
+            java.lang.reflect.Method health = Class.forName("com.creepia.entity.Wounds").getDeclaredMethod("health", LivingEntity.class);
+            health.setAccessible(true);
+            return (float) health.invoke(null, e);
+        } catch (ReflectiveOperationException x) {
+            throw new RuntimeException(x);
+        }
+    }
+
+    private static void forget(LivingEntity e) {
+        try {
+            java.lang.reflect.Method forget = Class.forName("com.creepia.entity.Wounds").getDeclaredMethod("forget", LivingEntity.class);
+            forget.setAccessible(true);
+            forget.invoke(null, e);
+        } catch (ReflectiveOperationException x) {
+            throw new RuntimeException(x);
+        }
+    }
+
+    static void sgpierce() {
+        stage();
+        clear();
+        SingularityCreepia she = singular(0, 0);
+        List<Fortress> zoo = zoo(9);
+        ticks(5);
+        for (int i = 1; i <= 3; i++) {
+            gather(zoo);
+            act(she, CreepiaAction.NOVA, zoo.get(0));
+            ticks(45);
+            float goal = 100 - 30 * i;
+            boolean exact = onServer(() -> zoo.stream().allMatch(e -> !e.isRemoved() && (e instanceof Endless || Math.abs(account(e) - goal) < 0.01)));
+            check(exact, i + ". wave of 30 %: " + left(zoo));
+            check(onServer(() -> zoo.stream().allMatch(e -> e instanceof Constant || e instanceof Endless || Math.abs(e.getHealth() - goal) < 0.01)), "and they have to admit it");
+        }
+        gather(zoo);
+        act(she, CreepiaAction.NOVA, zoo.get(0));
+        ticks(80);
+        check(onServer(() -> zoo.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved)), "the 4th one kills all of them: " + left(zoo));
+        check(returned != null && onServer(() -> level().getEntity(returned.getUUID()) == null), "whoever comes back is not let in");
+        clear();
+        SingularityCreepia her = singular(0, 0);
+        List<Fortress> last = zoo(20);
+        ticks(5);
+        act(her, CreepiaAction.COLLAPSE, last.get(0));
+        ticks(20 + 240 + 30);
+        check(onServer(() -> last.stream().allMatch(net.minecraft.world.entity.Entity::isRemoved)), "the ultimate at once: " + left(last));
+    }
+
+    static void pierceall() {
+        stage();
+        clear();
+        bomber = spawn(0, 0, 0);
+        List<Fortress> zoo = zoo(9);
+        ticks(5);
+        for (int i = 1; i <= 4; i++) {
+            for (Fortress e : zoo) {
+                toll(e, 30);
+            }
+            ticks(8);
+            log(i + " times 30: " + left(zoo));
+        }
+        ticks(30);
+        check(onServer(() -> zoo.stream().allMatch(e -> e.isRemoved() || e instanceof Endless)), "120 damage kill everybody with 100 health: " + left(zoo));
+        LivingEntity plain = special(l -> new net.minecraft.world.entity.monster.Husk(EntityType.HUSK, l));
+        toll(plain, 40);
+        ticks(10);
+        doServer(() -> plain.heal(30));
+        ticks(3);
+        check(plain.getHealth() == 90, "who has no such tricks can be healed as always: " + plain.getHealth());
     }
 }

@@ -1,7 +1,7 @@
 import os
 from core import *
 from creepia_model import *
-from materials import ELECTRIFIED, MATERIALS
+from materials import ELECTRIFIED, MATERIALS, SINGULARITY
 
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "preview", "")
 os.makedirs(OUT, exist_ok=True)
@@ -17,6 +17,11 @@ def baked():
 def electrified(bake):
     root, _, _, used = bake
     return (root, *paint(root, TEX_W, TEX_H, ELECTRIFIED), used)
+
+
+def singularity(bake):
+    root, _, _, used = bake
+    return (root, *paint(root, TEX_W, TEX_H, SINGULARITY), used)
 
 
 P1 = {}

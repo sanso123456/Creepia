@@ -42,6 +42,7 @@ import java.util.UUID;
 
 public abstract class AbstractCreepia extends PathfinderMob implements NeutralMob {
     private static final EntityDataAccessor<Integer> ACTION = SynchedEntityData.defineId(AbstractCreepia.class, EntityDataSerializers.INT);
+    private static final double NOWHERE = -1e6;
     private static final UniformInt ANGER_TIME = TimeUtil.rangeOfSeconds(60, 90);
 
     private final ServerBossEvent bossBar = new ServerBossEvent(Component.empty(), BossEvent.BossBarColor.GREEN, BossEvent.BossBarOverlay.PROGRESS);
@@ -50,6 +51,8 @@ public abstract class AbstractCreepia extends PathfinderMob implements NeutralMo
     private UUID angerTarget;
     protected boolean unstoppable;
     private int actionStart;
+    final Ward ward = new Ward(this);
+    private boolean finished;
 
     protected AbstractCreepia(EntityType<? extends AbstractCreepia> type, Level level, int experience) {
         super(type, level);
@@ -57,6 +60,9 @@ public abstract class AbstractCreepia extends PathfinderMob implements NeutralMo
         setMaxUpStep(1.25F);
         setPersistenceRequired();
         refreshBossBar();
+        if (!level.isClientSide) {
+            ward.settle(getHealth());
+        }
     }
 
     abstract CreepiaMoves<?> moves();
@@ -66,6 +72,10 @@ public abstract class AbstractCreepia extends PathfinderMob implements NeutralMo
     protected abstract void surroundings();
 
     public abstract String idleAnimation();
+
+    public String animation() {
+        return action().animation;
+    }
 
     public abstract String hood();
 
@@ -128,6 +138,10 @@ public abstract class AbstractCreepia extends PathfinderMob implements NeutralMo
     @Override
     public void onSyncedDataUpdated(EntityDataAccessor<?> key) {
         super.onSyncedDataUpdated(key);
+        if (ACTION.equals(key)) {
+            noPhysics = isUntouchable();
+            refreshHitbox();
+        }
         if (level().isClientSide && ACTION.equals(key)) {
             actionStart = tickCount < 2 && action() == CreepiaAction.DOWNED ? tickCount - CreepiaAction.DOWNED.length : tickCount;
         }
@@ -135,6 +149,84 @@ public abstract class AbstractCreepia extends PathfinderMob implements NeutralMo
 
     protected static boolean isFate(DamageSource source) {
         return source.getEntity() == null && source.is(DamageTypeTags.BYPASSES_INVULNERABILITY);
+    }
+
+    @Override
+    public void setHealth(float health) {
+        if (Float.isNaN(health)) {
+            return;
+        }
+        super.setHealth(health);
+        if (ward != null && !level().isClientSide) {
+            ward.settle(health);
+        }
+    }
+
+    @Override
+    public void tick() {
+        if (level().isClientSide) {
+            ward.look();
+            if (!isDeadOrDying()) {
+                deathTime = 0;
+            }
+        } else {
+            float forced = ward.check();
+            if (forced >= 0 && forced < ward.told()) {
+                setHealth(forced);
+            }
+            if (ward.holds()) {
+                deathTime = 0;
+            }
+        }
+        super.tick();
+    }
+
+    public boolean isUntouchable() {
+        return false;
+    }
+
+    @Override
+    protected AABB makeBoundingBox() {
+        return isUntouchable() ? new AABB(getX(), NOWHERE, getZ(), getX(), NOWHERE, getZ()) : super.makeBoundingBox();
+    }
+
+    protected final void refreshHitbox() {
+        setBoundingBox(makeBoundingBox());
+    }
+
+    @Override
+    public boolean isPickable() {
+        return !isUntouchable() && super.isPickable();
+    }
+
+    @Override
+    public boolean isAttackable() {
+        return !isUntouchable() && super.isAttackable();
+    }
+
+    @Override
+    public boolean canBeSeenAsEnemy() {
+        return !isUntouchable() && super.canBeSeenAsEnemy();
+    }
+
+    @Override
+    public boolean canBeHitByProjectile() {
+        return !isUntouchable() && super.canBeHitByProjectile();
+    }
+
+    @Override
+    public boolean isAffectedByPotions() {
+        return !isUntouchable() && super.isAffectedByPotions();
+    }
+
+    boolean isFinished() {
+        return finished;
+    }
+
+    void returned() {
+        if (ward.holds()) {
+            setHealth(0);
+        }
     }
 
     protected final boolean suffer(DamageSource source, float amount) {
@@ -146,13 +238,19 @@ public abstract class AbstractCreepia extends PathfinderMob implements NeutralMo
 
     @Override
     public boolean isInvulnerableTo(DamageSource source) {
-        return source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_FIRE)
+        return isUntouchable() && !isFate(source) || source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_FIRE)
                 || source.is(DamageTypeTags.IS_DROWNING) || source.is(DamageTypeTags.IS_FREEZING) || source.is(DamageTypes.IN_WALL)
                 || source.is(DamageTypes.CACTUS) || source.is(DamageTypes.SWEET_BERRY_BUSH) || super.isInvulnerableTo(source);
     }
 
     @Override
     public void die(DamageSource source) {
+        if (!level().isClientSide && !unstoppable && ward.holds()) {
+            setHealth(0);
+            if (ward.holds()) {
+                return;
+            }
+        }
         super.die(source);
         if (dead && !level().isClientSide) {
             moves().begin(CreepiaAction.DEATH);
@@ -165,13 +263,14 @@ public abstract class AbstractCreepia extends PathfinderMob implements NeutralMo
         if (level() instanceof ServerLevel) {
             if (action() != CreepiaAction.DEATH) {
                 moves().begin(CreepiaAction.DEATH);
-                if (deathTime < CreepiaMoves.DEATH_BLAST) {
+                if (deathTime < moves().deathBlast()) {
                     deathTime = 1;
                 }
             }
             moves().tick();
             bossBar.setProgress(0);
-            if (deathTime >= CreepiaAction.DEATH.length && !isRemoved()) {
+            if (deathTime >= moves().deathLength() && !isRemoved()) {
+                finished = true;
                 remove(RemovalReason.KILLED);
             }
         }
@@ -308,7 +407,17 @@ public abstract class AbstractCreepia extends PathfinderMob implements NeutralMo
 
     @Override
     public AABB getBoundingBoxForCulling() {
-        return getBoundingBox().inflate(3, 2, 3);
+        return shape().inflate(3, 2, 3);
+    }
+
+    protected final AABB shape() {
+        return getDimensions(getPose()).makeBoundingBox(position());
+    }
+
+    @Override
+    public boolean shouldRenderAtSqrDistance(double distance) {
+        double far = shape().getSize() * 64 * getViewScale();
+        return distance < far * far;
     }
 
     @Override
@@ -323,7 +432,7 @@ public abstract class AbstractCreepia extends PathfinderMob implements NeutralMo
 
     @Override
     public boolean isPushable() {
-        return action() == CreepiaAction.IDLE && super.isPushable();
+        return action() == CreepiaAction.IDLE && !isUntouchable() && super.isPushable();
     }
 
     @Override

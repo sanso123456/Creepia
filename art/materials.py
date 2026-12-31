@@ -615,3 +615,68 @@ def e_great_pommel(t):
 
 ELECTRIFIED = {**MATERIALS, **{k[2:]: v for k, v in list(globals().items()) if k.startswith("e_") and callable(v)}}
 MATERIALS = {**{k: (lambda t: None) for k in ELECTRIFIED}, **MATERIALS}
+
+
+VOID = [hx(c) for c in ("0b0514", "2a0f52", "5a1fb0", "9a46ff", "d49bff", "f6e8ff")]
+FADE = [hx(c) for c in ("a25cff", "7a35dc", "4c1c98", "281052", "130822", "0a0512")]
+SILVER = (hx("8b8fa6"), hx("c3c7d6"), hx("f3f5fc"))
+S_EYE = {"L": hx("150d20"), "w": hx("fbf6ff"), "s": hx("d9cbea"), "b": hx("8a8ea2"), "e": hx("a4a8ba")}
+S_IRIS = {"I": hx("9a2dff"), "i": hx("dba2ff")}
+
+
+def fade(ay):
+    k = max(0.0, min(.9999, (ay + 6) / 28)) * (len(FADE) - 1)
+    return mix(FADE[int(k)], FADE[int(k) + 1], q(k - int(k), 6))
+
+
+def silver(fn):
+    def f(t):
+        global HAIR_D, HAIR_M, HAIR_L
+        old = HAIR_D, HAIR_M, HAIR_L
+        HAIR_D, HAIR_M, HAIR_L = SILVER
+        try:
+            return fn(t)
+        finally:
+            HAIR_D, HAIR_M, HAIR_L = old
+    return f
+
+
+def violet(fn, stripes=False, pale=False, creeper=False):
+    def f(t):
+        r = fn(t)
+        if r is None:
+            return None
+        c = r[0] if len(r) == 2 else r
+        if len(r) == 2:
+            return VOID[4], VOID[3]
+        red, green, blue = c[:3]
+        if red > 195 and red > green > blue and red - blue > 10:
+            return c
+        light = (.30 * red + .59 * green + .11 * blue) / 255
+        if creeper and light < .2:
+            return mix(VOID[0], VOID[1], q(light * 3, 6))
+        if stripes and light > .45:
+            return VOID[3], VOID[3]
+        if pale and max(c) - min(c) < 34 and light > .72:
+            return mix(c, VOID[4], .22)
+        return mul(fade(t.ay), .34 + 1.12 * light)
+    return f
+
+
+def s_face(t):
+    if t.face != "north":
+        return None
+    e = t.cube.kw["expr"]
+    x, y = t.i, t.j
+    lx = x if x < 16 else 31 - x
+    rows = EYES["smile" if e == "wink" and x >= 16 else e]
+    ey = y - EYE_ROW
+    ch = rows[ey][lx] if 0 <= ey < len(rows) and lx < 12 else "."
+    if ch in S_IRIS:
+        return S_IRIS[ch], S_IRIS[ch]
+    return m_face(t) if ch == "." else S_EYE[ch]
+
+
+SINGULARITY = {k: v if k in ("neck", "head", "hand", "fingers") else silver(v) if k.startswith("hair") and k != "hairpin" or k == "ahoge" else violet(v, k in ("skirt", "sock_band"), k in ("string", "shoe_top", "tongue", "sole", "patch"), k in ("hood_face", "hood_bag"))
+               for k, v in MATERIALS.items()}
+SINGULARITY["face"] = s_face

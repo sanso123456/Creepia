@@ -5,6 +5,8 @@ from PIL import Image
 RAMP = [(255, 255, 255), (238, 255, 206), (186, 247, 104), (98, 214, 74), (48, 158, 58), (28, 92, 42), (18, 48, 26)]
 VOLT = [(255, 255, 255), (222, 252, 255), (140, 236, 255), (64, 184, 255), (30, 112, 226), (22, 58, 142), (14, 26, 66)]
 
+VOID = [(252, 240, 255), (228, 178, 255), (188, 104, 255), (138, 46, 238), (90, 22, 182), (46, 12, 98), (14, 5, 32)]
+
 
 def noise(w, h, cell, rng, tile=False):
     gw, gh = w // cell + (0 if tile else 2), h // cell + (0 if tile else 2)
@@ -260,8 +262,8 @@ def meteor(n=32):
     return np.kron(im[::2, ::2], np.ones((2, 2, 1), np.uint8))
 
 
-SPRITES = {"glow": [glow()], "ring": [ring()], "spark": spark(), "streak": [streak()], "slash": [slash()], "crack": [crack(RAMP), crack(VOLT)], "cross": [cross()], "heart": [star()],
-           "blast": blast(RAMP) + blast(VOLT), "bolt": [bolt()]}
+SPRITES = {"glow": [glow()], "ring": [ring()], "spark": spark(), "streak": [streak()], "slash": [slash()], "crack": [crack(RAMP), crack(VOLT), crack(VOID)], "cross": [cross()], "heart": [star()],
+           "blast": blast(RAMP) + blast(VOLT) + blast(VOID), "bolt": [bolt()]}
 
 if __name__ == "__main__":
     from preview import OUT

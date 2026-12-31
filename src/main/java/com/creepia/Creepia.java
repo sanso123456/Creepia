@@ -2,6 +2,7 @@ package com.creepia;
 
 import com.creepia.entity.CreepiaEntity;
 import com.creepia.entity.ElectrifiedCreepia;
+import com.creepia.entity.SingularityCreepia;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraftforge.common.ForgeConfigSpec;
@@ -24,7 +25,7 @@ public final class Creepia {
         ForgeConfigSpec.Builder builder = new ForgeConfigSpec.Builder();
         BREAK_BLOCKS = builder
                 .comment("Whether Creepia's explosions destroy blocks (the mobGriefing game rule has to allow it as well).",
-                        "クリーピアの爆発で地形を破壊するか(ゲームルール mobGriefing も有効な場合のみ)")
+                        "Creepiaの爆発で地形を破壊するか(ゲームルール mobGriefing も有効な場合のみ)")
                 .define("explosionsBreakBlocks", false);
         CONFIG = builder.build();
     }
@@ -44,12 +45,14 @@ public final class Creepia {
     private static void createAttributes(EntityAttributeCreationEvent event) {
         event.put(CreepiaRegistry.CREEPIA.get(), CreepiaEntity.createAttributes().build());
         event.put(CreepiaRegistry.CREEPIA_ELECTRIFICATION.get(), ElectrifiedCreepia.createAttributes().build());
+        event.put(CreepiaRegistry.CREEPIA_SINGULARITY.get(), SingularityCreepia.createAttributes().build());
     }
 
     private static void fillCreativeTabs(BuildCreativeModeTabContentsEvent event) {
         if (event.getTabKey() == CreativeModeTabs.SPAWN_EGGS) {
             event.accept(CreepiaRegistry.SPAWN_EGG);
             event.accept(CreepiaRegistry.ELECTRIFICATION_SPAWN_EGG);
+            event.accept(CreepiaRegistry.SINGULARITY_SPAWN_EGG);
         }
     }
 }

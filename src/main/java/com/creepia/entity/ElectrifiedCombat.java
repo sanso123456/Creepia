@@ -3,7 +3,7 @@ package com.creepia.entity;
 import com.creepia.CreepiaRegistry;
 import com.creepia.effect.BindEffect;
 import com.creepia.fx.Fx;
-import net.minecraft.sounds.SoundEvents;
+import com.creepia.fx.Tint;
 import net.minecraft.util.Mth;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.entity.Entity;
@@ -48,7 +48,7 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
     private double floor;
 
     ElectrifiedCombat(ElectrifiedCreepia self) {
-        super(self, true);
+        super(self, Tint.VOLT);
     }
 
     @Override
@@ -198,8 +198,7 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
         }
         show(CreepiaRegistry.RING, centre.subtract(0, 0.75, 0), (float) (SWARM_SPREAD + SWARM_RADIUS));
         Fx.sound(level(), centre, CreepiaRegistry.ZAP.get(), 1.8F, 1);
-        Fx.sound(level(), centre, SoundEvents.GENERIC_EXPLODE, 1.6F, 1.25F);
-        Fx.sound(level(), centre, SoundEvents.FIREWORK_ROCKET_TWINKLE_FAR, 1.6F, 1.4F);
+        Fx.sound(level(), centre, CreepiaRegistry.SMALL_BLAST.get(), 1.6F, 1.25F);
         each(around(centre, SWARM_SPREAD + SWARM_RADIUS, 5), points, SWARM_RADIUS, SWARM_DAMAGE, e -> push(e, centre, 0.5, 0.3));
         breakBlocks(centre, 2);
     }
@@ -212,7 +211,7 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
         Vec3 look = forward(), at = self.position();
         if (time == 9) {
             show(CreepiaRegistry.GLOW, at.add(look.scale(0.7)).add(0, 1.3, 0), 1.8F);
-            Fx.sound(level(), at, SoundEvents.TRIDENT_RIPTIDE_1, 1.2F, 1.7F);
+            Fx.sound(level(), at, CreepiaRegistry.HURL.get(), 1.2F, 1.7F);
             Fx.sound(level(), at, CreepiaRegistry.ZAP.get(), 1.4F, 1.3F);
         }
         int cut = time - 14;
@@ -230,7 +229,7 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
         if (cut % 3 == 0) {
             show(CreepiaRegistry.BOLT, at.add(look.scale(1.2)).add(0, 1.2, 0), ahead.scale(CUT_REACH - 1.5), 0.3F, 0.16F, 0, 4);
         }
-        Fx.sound(level(), at, SoundEvents.PLAYER_ATTACK_SWEEP, 1.3F, 1.1F + random.nextFloat() * 0.7F);
+        Fx.sound(level(), at, CreepiaRegistry.CUT.get(), 1.3F, 1.1F + random.nextFloat() * 0.7F);
         if (cut % 4 == 0) {
             Fx.sound(level(), at, CreepiaRegistry.ZAP.get(), 0.9F, 1.5F);
         }
@@ -261,8 +260,8 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
             show(CreepiaRegistry.GLOW, tip, 4);
             show(CreepiaRegistry.BOLT, tip.add(0, 9, 0), new Vec3(0, -9, 0), 0.8F, 0.12F, 0, 8);
             show(CreepiaRegistry.RING, at.add(0, 1, 0), 6);
-            Fx.sound(level(), tip, SoundEvents.TRIDENT_THUNDER, 3, 1.5F);
-            Fx.sound(level(), tip, SoundEvents.ANVIL_PLACE, 1.2F, 0.6F);
+            Fx.sound(level(), tip, CreepiaRegistry.THUNDER.get(), 3, 1.15F);
+            Fx.sound(level(), tip, CreepiaRegistry.CLANG.get(), 1.5F, 0.8F);
         }
         if (time >= 24 && time < 24 + LINES * 2 && time % 2 == 0) {
             Vec3 middle = prey == null ? onGround(at.add(forward().scale(7))).add(0, 1, 0) : prey.getBoundingBox().getCenter();
@@ -278,8 +277,8 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
             Vec3 middle = line.from.add(line.way.scale(0.5));
             show(CreepiaRegistry.SLASH, at.add(0, 1.3, 0), Vec3.ZERO, 4.6F, self.getYRot() + (random.nextFloat() - 0.5F) * 80, random.nextFloat() * 180, 6);
             show(CreepiaRegistry.LINE, line.from, line.way, (float) LINE_RADIUS, 0, 0, 0);
-            Fx.sound(level(), middle, SoundEvents.GENERIC_EXPLODE, 2.6F, 0.8F + random.nextFloat() * 0.3F);
-            Fx.sound(level(), at, SoundEvents.PLAYER_ATTACK_SWEEP, 1.6F, 0.6F);
+            Fx.sound(level(), middle, CreepiaRegistry.SMALL_BLAST.get(), 2.6F, 0.8F + random.nextFloat() * 0.3F);
+            Fx.sound(level(), at, CreepiaRegistry.CUT.get(), 1.6F, 0.75F);
             if (time % 6 == 0) {
                 Fx.sound(level(), middle, CreepiaRegistry.ZAP.get(), 2, 0.8F);
             }
@@ -309,7 +308,7 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
                 show(CreepiaRegistry.CRACK, origin.add(aim), Vec3.ZERO, 27, self.getYRot() + i * 17, 1, 40);
             }
             burst(origin.add(aim.scale(0.6)).add(0, 0.3, 0), 2);
-            Fx.sound(level(), origin, SoundEvents.ANVIL_LAND, 1.6F, 0.6F);
+            Fx.sound(level(), origin, CreepiaRegistry.SLAM.get(), 1.8F, 0.85F);
             Fx.sound(level(), origin, CreepiaRegistry.ZAP.get(), 2.5F, 0.7F);
             Fx.sound(level(), origin, CreepiaRegistry.BIG_BLAST.get(), 2.5F, 1.35F);
         }
@@ -335,7 +334,7 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
             show(CreepiaRegistry.BOLT, at.add(random.nextGaussian(), 7, random.nextGaussian()), new Vec3(0, -7, 0), 0.4F, 0.16F, 0, 6);
             Fx.sound(level(), middle, CreepiaRegistry.ZAP.get(), 2.2F, 0.8F);
         }
-        Fx.sound(level(), middle, SoundEvents.GENERIC_EXPLODE, 3.2F, 0.75F + random.nextFloat() * 0.2F);
+        Fx.sound(level(), middle, CreepiaRegistry.SMALL_BLAST.get(), 3.2F, 0.75F + random.nextFloat() * 0.2F);
         each(around(middle, wide + 3, 4), points, WAVE_RADIUS, WAVE_DAMAGE, e -> push(e, e.position().subtract(aim), 0.8 + random.nextDouble() * 0.7, 0.35 + random.nextDouble() * 0.35));
     }
 
@@ -366,7 +365,7 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
         }
         if (time == 7) {
             held.addEffect(new MobEffectInstance(CreepiaRegistry.BIND.get(), 66, 0, false, false, true), self);
-            Fx.sound(level(), cell, SoundEvents.CHAIN_PLACE, 2, 0.6F);
+            Fx.sound(level(), cell, CreepiaRegistry.LOCK.get(), 2, 0.6F);
             Fx.sound(level(), cell, CreepiaRegistry.ZAP.get(), 1.6F, 0.9F);
         }
         hold(held);
@@ -388,7 +387,7 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
             explodeAt(self, self, held, EXECUTION_DAMAGE);
         }
         show(CreepiaRegistry.SPARK, middle, new Vec3(random.nextGaussian() * 0.2, 0.15 + random.nextDouble() * 0.2, random.nextGaussian() * 0.2), 0.08F, 0, 0, 10);
-        Fx.sound(level(), middle, SoundEvents.PLAYER_ATTACK_SWEEP, 1.2F, 1.2F + random.nextFloat() * 0.8F);
+        Fx.sound(level(), middle, CreepiaRegistry.CUT.get(), 1.2F, 1.2F + random.nextFloat() * 0.8F);
         if (cut % 5 == 0) {
             show(CreepiaRegistry.GLOW, middle, 1.4F);
             Fx.sound(level(), middle, CreepiaRegistry.ZAP.get(), 1, 1.4F);
@@ -424,7 +423,7 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
         self.setNoGravity(time > 20 || Double.isNaN(surface(at.x, at.y, at.z, 0, 8)));
         follow(time < 80 ? 12 : time < ElectrifiedCreepia.BEAM_TO ? 1.7F : 0);
         if (time == 9) {
-            Fx.sound(level(), at, SoundEvents.TRIDENT_THROW, 1.8F, 0.7F);
+            Fx.sound(level(), at, CreepiaRegistry.HURL.get(), 1.8F, 0.7F);
         } else if (time == 18) {
             for (int i = -1; i <= 1; i += 2) {
                 Vec3 sword = onGround(at.add(side.scale(i * 1.05)));
@@ -432,9 +431,9 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
                 show(CreepiaRegistry.RING, sword.add(0, 0.1, 0), 2.5F);
                 show(CreepiaRegistry.BOLT, sword.add(0, 8, 0), new Vec3(0, -8, 0), 0.35F, 0.14F, 0, 6);
             }
-            Fx.sound(level(), at, SoundEvents.ANVIL_LAND, 1.4F, 0.8F);
+            Fx.sound(level(), at, CreepiaRegistry.SLAM.get(), 1.8F, 1);
         } else if (time == 22) {
-            Fx.sound(level(), at, CreepiaRegistry.GATHER.get(), 5, 1);
+            Fx.cue(level(), at, CreepiaRegistry.GATHER.get(), 5, 1);
         }
         Vec3 from = ElectrifiedCreepia.hands(at, aim), way = aim.scale(ElectrifiedCreepia.BEAM_LENGTH);
         if (time == ElectrifiedCreepia.BEAM_FROM) {
@@ -444,13 +443,13 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
             show(CreepiaRegistry.CRACK, onGround(origin), Vec3.ZERO, (float) OVERLOAD_RADIUS, 0, 12, 60);
             Fx.sound(level(), at, CreepiaRegistry.BIG_BLAST.get(), 9, 0.8F);
             Fx.sound(level(), at, CreepiaRegistry.BEAM.get(), 7, 1);
-            Fx.sound(level(), at, SoundEvents.TRIDENT_THUNDER, 7, 0.8F);
+            Fx.sound(level(), at, CreepiaRegistry.THUNDER.get(), 7, 0.8F);
             breakBlocks(origin, 9);
         }
         int burning = time - ElectrifiedCreepia.BEAM_FROM;
         if (burning < 0 || burning >= JUDGEMENTS / 2) {
             if (time == 204) {
-                Fx.sound(level(), at, SoundEvents.TRIDENT_RETURN, 1.6F, 0.8F);
+                Fx.sound(level(), at, CreepiaRegistry.HURL.get(), 1.6F, 0.8F);
             }
             return;
         }
@@ -467,7 +466,7 @@ final class ElectrifiedCombat extends CreepiaMoves<ElectrifiedCreepia> {
             Vec3 below = onGround(spot);
             show(CreepiaRegistry.BLAST, (spot.distanceTo(below) < 6 ? below : spot).add(random.nextGaussian(), 0.6, random.nextGaussian()), 2.6F);
             if (burning % 6 == 0) {
-                Fx.sound(level(), spot, SoundEvents.GENERIC_EXPLODE, 3, 0.7F);
+                Fx.sound(level(), spot, CreepiaRegistry.SMALL_BLAST.get(), 3, 0.7F);
             }
             breakBlocks(spot, ElectrifiedCreepia.BEAM_RADIUS);
         }

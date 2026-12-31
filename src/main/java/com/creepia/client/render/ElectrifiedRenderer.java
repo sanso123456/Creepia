@@ -22,8 +22,8 @@ import org.joml.Vector4f;
 import java.util.function.Function;
 
 public final class ElectrifiedRenderer extends CreepiaRenderer {
-    private static final ResourceLocation TEXTURE = Creepia.id("textures/entity/creepia_electrification.png"), GLOW = Creepia.id("textures/entity/creepia_electrification_glow.png");
-    private static final ResourceLocation CHARGE = Creepia.id("textures/entity/charge.png"), RAY = Creepia.id("textures/entity/ray.png"), BALL = Creepia.id("textures/entity/ball.png");
+    static final ResourceLocation TEXTURE = Creepia.id("textures/entity/creepia_electrification.png"), GLOW = Creepia.id("textures/entity/creepia_electrification_glow.png");
+    static final ResourceLocation CHARGE = Creepia.id("textures/entity/charge.png"), RAY = Creepia.id("textures/entity/ray.png"), BALL = Creepia.id("textures/entity/ball.png");
     private static final Matrix4f VIEW = new Matrix4f();
 
     public ElectrifiedRenderer(EntityRendererProvider.Context context) {
@@ -105,7 +105,7 @@ public final class ElectrifiedRenderer extends CreepiaRenderer {
         return aim.cross(Math.abs(aim.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0)).normalize();
     }
 
-    private static void ray(VertexConsumer out, Matrix4f pose, Vec3 from, Vec3 to, Vec3 eye, float half, float tile, float r, float g, float b) {
+    static void ray(VertexConsumer out, Matrix4f pose, Vec3 from, Vec3 to, Vec3 eye, float half, float tile, float r, float g, float b) {
         Vec3 way = to.subtract(from), side = way.cross(eye.subtract(from));
         side = side.lengthSqr() < 1e-6 ? side(way.normalize()).scale(half) : side.normalize().scale(half);
         float v = (float) way.length() / tile;
@@ -129,7 +129,7 @@ public final class ElectrifiedRenderer extends CreepiaRenderer {
         }
     }
 
-    private static void ball(VertexConsumer out, Vector4f middle, float radius, float r, float g, float b) {
+    static void ball(VertexConsumer out, Vector4f middle, float radius, float r, float g, float b) {
         float k = 1 - Math.min(0.8F, radius / Math.max(0.01F, Mth.sqrt(middle.x * middle.x + middle.y * middle.y + middle.z * middle.z)));
         Vector4f at = new Vector4f(middle).mul(k);
         radius *= k;
@@ -139,7 +139,7 @@ public final class ElectrifiedRenderer extends CreepiaRenderer {
         point(out, VIEW, new Vec3(at.x - radius, at.y + radius, at.z), 0, 1, r, g, b);
     }
 
-    private static void point(VertexConsumer out, Matrix4f pose, Vec3 at, float u, float v, float r, float g, float b) {
+    static void point(VertexConsumer out, Matrix4f pose, Vec3 at, float u, float v, float r, float g, float b) {
         out.vertex(pose, (float) at.x, (float) at.y, (float) at.z).color(r, g, b, 1).uv(u, v).overlayCoords(OverlayTexture.NO_OVERLAY).uv2(FULL_BRIGHT).normal(0, 1, 0).endVertex();
     }
 
